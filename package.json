@@ -1,0 +1,13 @@
+{
+  "name": "hollowhop",
+  "version": "1.0.1",
+  "private": true,
+  "description": "Hollowhop: O Salto Oco. Terror 3D em primeira pessoa; a fonte é o jogo.html único.",
+  "type": "module",
+  "scripts": {
+    "servir": "python3 -m http.server 5960",
+    "checar": "node tools/checar.mjs",
+    "distribuir": "node tools/checar.mjs && node tools/empacotar.mjs",
+    "vendor": "node tools/baixar-vendor.mjs"
+  }
+}

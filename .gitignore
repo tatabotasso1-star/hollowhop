@@ -1,0 +1,8 @@
+# Saída do empacotador (npm run distribuir regenera)
+distribuicao/hollowhop/
+distribuicao/*.zip
+distribuicao/*.sha256
+
+node_modules/
+.DS_Store
+*.log
