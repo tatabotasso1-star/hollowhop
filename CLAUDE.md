@@ -9,9 +9,15 @@ uma criatura que ouve antes de ver (passos, corrida, lanterna e até a voz do jo
 recolhe itens, esconde-se em armários, prende a respiração e sobrevive a puzzles de morte até ligar o elevador.
 
 A fonte do jogo é **um único arquivo**, `jogo.html` (~11,7 MB, ~8.900 linhas), exportado de um artifact do claude.ai
-(daí os `<meta name="claude:...">` e o `window.claude` no microfone). Abre direto no navegador. Não há git nem
+(daí os `<meta name="claude:...">` e o `window.claude` no microfone). Abre direto no navegador. Não há
 testes, e o jogo não usa o kit multiportal. O pacote do californiagames.io é gerado a partir dele (ver "Pacote do
 portal"). Catálogo no cofre: `../Nettools Games/Jogos/hollowhop.md`.
+
+Git: repositório privado `github.com/tatabotasso1-star/hollowhop` (branch `main`), numa conta diferente da dos
+outros jogos (`sabotageBR`). O `.git/config` local traz um `credential.helper` próprio, que pega o token dessa conta
+com `gh auth token --user tatabotasso1-star`; por isso `git push` funciona seja qual for a conta ativa do `gh`. Num
+clone novo é preciso refazer esse helper (ou `gh auth switch --user tatabotasso1-star`). Os commits usam o e-mail
+`noreply` da conta (`user.name`/`user.email` locais). `distribuicao/hollowhop/` e o zip ficam fora do git.
 
 Os comentários citam fontes que **não estão aqui**: `tools/hollow.py`, `tools/riptor.py`, `tools/bon.py` (scripts do
 Blender que geraram as malhas) e `gfx.js` (o motor gráfico antes de ser colado no arquivo). Só existe o resultado
