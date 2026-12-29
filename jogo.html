@@ -29,6 +29,12 @@ button[aria-pressed=true]{border-color:var(--yellow);color:var(--yellow)}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:2;font-size:.78rem}
 #obj{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));line-height:1.7;text-shadow:0 1px 3px #000}
 #obj b{color:var(--yellow);font-size:1rem}
+#goal{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:min(640px,calc(100vw - 420px));display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 10px;padding:3px 28px;text-align:center;line-height:1.5;text-shadow:0 1px 3px #000,0 0 6px #000;background:linear-gradient(90deg,transparent,rgba(4,6,8,.5) 12%,rgba(4,6,8,.5) 88%,transparent)}
+#goal .k{color:var(--yellow);font-weight:600;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase}
+#goalA{white-space:nowrap;color:var(--tube)}
+#goal.novo #goalT{animation:goalNovo 1.8s ease-out}
+@keyframes goalNovo{0%,35%{color:var(--yellow)}100%{color:var(--fg)}}
+@media (max-width:760px){#goal{top:calc(56px + env(safe-area-inset-top,0px));max-width:calc(100vw - 24px)}#obj{top:calc(12px + env(safe-area-inset-top,0px))}}
 #arrow{display:inline-block;color:var(--tube);font-size:1.1rem;transform-origin:50% 55%}
 #meters{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(280px,60vw);display:grid;gap:7px;text-shadow:0 1px 3px #000}
 .m{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;color:var(--dim)}
@@ -95,7 +101,7 @@ button[aria-pressed=true]{border-color:var(--yellow);color:var(--yellow)}
 </div></div>
 
 <div id="hud" hidden>
-  <div id="obj"></div><div id="msg"></div><div id="cap" aria-live="polite"></div><div id="dot"></div>
+  <div id="obj"></div><div id="goal" role="status"><span class="k">Objetivo</span><span id="goalT"></span><span id="goalA"><span id="arrow">↑</span> <span id="goalD"></span></span></div><div id="msg"></div><div id="cap" aria-live="polite"></div><div id="dot"></div>
   <div id="meters">
     <div class="m">vida<div class="bar"><i id="mL" style="background:#a82418"></i></div></div>
     <div class="m">calma<div class="bar"><i id="mC"></i></div></div>
@@ -175,6 +181,8 @@ const Portal = {
       this.chamar('on', n, () => { f(); this.aplicar(); });
   }
 };
+
+const TREMOR = 0.35; // força do abanão do ecrã em todo o jogo (1 = como era antes)
 
 /* ---------- ÁUDIO: tudo sintetizado, sem ficheiros ---------- */
 const Snd = {
@@ -2561,7 +2569,7 @@ const gore = {
   clear() { const c = $('blood'); c.getContext('2d').clearRect(0, 0, c.width, c.height); }
 };
 const bars = on => { $('bars').hidden = !on; $('hud').hidden = on || mode !== 'play'; if (touchUI) $('touch').hidden = on || mode !== 'play'; };
-const lookAt = (p, shake = 0) => camera.lookAt(p.x + (Math.random() - 0.5) * shake, p.y + (Math.random() - 0.5) * shake, p.z + (Math.random() - 0.5) * shake);
+const lookAt = (p, k = 0, shake = k * TREMOR) => camera.lookAt(p.x + (Math.random() - 0.5) * shake, p.y + (Math.random() - 0.5) * shake, p.z + (Math.random() - 0.5) * shake);
 function once(c, t) { if (c.t >= t && !c.done.has(t)) { c.done.add(t); return true; } return false; }
 function resetBeast() {
   if (K.on) endClimb(); beast.flip = 0; beast.ceil = 0; beast.pos.y = 0; K.went = false; K.scripted = false;
@@ -2978,7 +2986,7 @@ function elevatorScene(dt) {
     camera.position.set(SHAFT.x + 2.3 - t * 0.2, 2.9 - t * 0.25, 2.5 - t * 0.2); camera.lookAt(SHAFT.x, 1.15, 0);
   } else {
     body.visible = false;
-    const jit = falling ? 0.09 : t > 9 ? 0.025 : 0.006;
+    const jit = (falling ? 0.09 : t > 9 ? 0.025 : 0.006) * TREMOR;
     camera.position.set(eye.x + (Math.random() - 0.5) * jit, eye.y + (Math.random() - 0.5) * jit, eye.z);
   }
   // o bicho desce de cabeça para baixo, com as patas presas às paredes
@@ -4631,13 +4639,15 @@ const CVZ = j => j < 3 ? 'SALÃO' : j < 7 ? 'OFICINA' : 'DEPÓSITO';
 (function () {
   const mk = (tag, id, css) => { const e = document.createElement(tag); e.id = id; e.style.cssText = css; return e; };
   const hud = document.getElementById('hud') || document.body;
-  const cv = mk('canvas', 'mm', 'position:fixed;top:8px;left:50%;transform:translateX(-50%);width:min(170px,30vmin);height:min(170px,30vmin);border:2px solid rgba(120,255,185,.55);box-shadow:0 0 14px rgba(60,255,150,.35),inset 0 0 12px rgba(0,0,0,.8);background:#020a06;border-radius:10px;pointer-events:none;display:none;z-index:5');
+  const cv = mk('canvas', 'mm', 'position:fixed;top:calc(38px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(150px,27vmin);height:min(150px,27vmin);border:2px solid rgba(120,255,185,.55);box-shadow:0 0 14px rgba(60,255,150,.35),inset 0 0 12px rgba(0,0,0,.8);background:#020a06;border-radius:10px;pointer-events:none;display:none;z-index:5');
   cv.width = cv.height = 340; hud.appendChild(cv);
   hud.appendChild(mk('div', 'tz', 'position:fixed;right:14px;bottom:14px;padding:6px 10px;background:rgba(0,0,0,.6);color:#9ad8ff;border:1px solid #9ad8ff;font:600 13px monospace;display:none;z-index:6'));
 })();
 function mmDraw() {
   const cv = document.getElementById('mm'), msg = document.getElementById('msg');
-  msg.style.top = SEC.on ? 'max(30%, calc(min(170px, 30vmin) + 20px))' : ''; // a mensagem não fica por baixo do minimapa
+  const goal = document.getElementById('goal'), topo = goal && !goal.hidden ? goal.offsetTop + goal.offsetHeight + 4 : 38; // por baixo do objetivo
+  msg.style.top = SEC.on ? `max(30%, calc(min(150px, 27vmin) + ${topo + 10}px))` : '';
+  if (cv && SEC.on) cv.style.top = topo + 'px'; // a mensagem não fica por baixo do minimapa
   if (!cv || !SEC.on) { if (cv) cv.style.display = 'none'; return; }
   cv.style.display = (G.cine || (typeof PZ !== 'undefined' && PZ.on)) ? 'none' : 'block';
   sectorMap(cv.getContext('2d'), 340, { k: 1.4, glow: 5, bon: false, sweep: true, rec: false, cams: false, noise: false, dark: true });
@@ -5313,7 +5323,7 @@ function boilerScene(dt) {
   // luz e câmara
   faceLight.position.copy(gate).setY(3).addScaledVector(n, -1.6); faceLight.color.set(t < TC ? 0xff6a40 : 0xff3020); faceLight.intensity = t < TC ? 22 * (0.6 + Math.random() * 0.8) : 14 + Math.random() * 6;
   const tc2 = t - TC, camY = q.crushed ? 1.68 - 0.25 * sm((tc2 + 0.5) / 1.5) : 1.68;
-  camera.position.set(eye.x + Math.sin(t * 61) * shake, camY + Math.sin(t * 47) * shake, eye.z + Math.cos(t * 53) * shake);
+  const sk = shake * TREMOR; camera.position.set(eye.x + Math.sin(t * 61) * sk, camY + Math.sin(t * 47) * sk, eye.z + Math.cos(t * 53) * sk);
   let look = V().copy(beast.pos).setY(t < 5 ? 3.2 : 2.6);
   if (t < 1.1) look.set(beast.pos.x, 2.2, beast.pos.z);
   if (q.crushed) look = V().copy(gate).setY(1.3 - 0.4 * sm((tc2 - 0.5) / 1.5));
@@ -5668,7 +5678,7 @@ function bonScene(dt) {
       hollow.look = camera.position;
       if (once(q, 13.2 + 8.35)) { Snd.slam(eyeRun, 1.4); Snd.crunch(1); shake = 0.9; post.uniforms.flash.value = 0.7; caption('[o Hollowhop agarra-te]'); }
       eye.copy(eyeRun).lerp(hold, L); eye.y = eyeRun.y + (5.0 - eyeRun.y) * L;
-      const tremor = ta > 9.6 && ta < 11.5 ? 0.06 + (ta > 10.2 && ta < 11 ? 0.12 : 0) : 0; eye.x += Math.sin(ta * 33) * tremor; eye.y += Math.sin(ta * 41) * tremor; eye.z += Math.cos(ta * 29) * tremor;
+      const tremor = (ta > 9.6 && ta < 11.5 ? 0.06 + (ta > 10.2 && ta < 11 ? 0.12 : 0) : 0) * TREMOR; eye.x += Math.sin(ta * 33) * tremor; eye.y += Math.sin(ta * 41) * tremor; eye.z += Math.cos(ta * 29) * tremor;
       const lk = V().copy(head); look = V().copy(eye).addScaledVector(dir, 9).lerp(lk, sm(clamp((ta - 8.45) / 0.6, 0, 1)));
       hollow.arms[0].override = V().copy(eye).setY(eye.y - 0.7); hollow.arms[0].fastHit = false;
       hollow.jawGoal = ta > 10.0 && ta < 11.2 ? 1 : 0.4; hollow.rearGoal = ta > 10.1 && ta < 11.2 ? 0.7 : 0;
@@ -5693,7 +5703,7 @@ function bonScene(dt) {
     faceLight.color.set(ta >= 11.75 ? 0xd8ffe6 : 0xff5030); faceLight.intensity = 9 + Math.sin(t * 9) * 3; faceLight.position.copy(ta >= 11.75 ? eye : hollow.pos).setY(ta >= 11.75 ? 3 : 5).addScaledVector(n, 2);
     hollow.animate(dt);
   }
-  camera.position.set(eye.x + Math.sin(t * 61) * shake, eye.y + Math.sin(t * 47) * shake, eye.z + Math.cos(t * 53) * shake);
+  const sk = shake * TREMOR; camera.position.set(eye.x + Math.sin(t * 61) * sk, eye.y + Math.sin(t * 47) * sk, eye.z + Math.cos(t * 53) * sk);
   camera.lookAt(look.x, look.y, look.z); if (q.roll) camera.rotateZ(q.roll);
   post.uniforms.fade.value = Math.max(clamp(1 - t / 0.6, 0, 1), clamp((t - (TB - 1.3)) / 1.2, 0, 1));
   if (t > TB) endBon();
@@ -6038,7 +6048,7 @@ function c4Scene(dt) {
   if (typeof c4SceneMore === 'function') return c4SceneMore(q, t, dt);
 }
 function c4Cam(eye, look, q, roll = 0) {
-  const sh = q ? q.sh : 0; camera.position.set(eye.x + (Math.random() - 0.5) * sh * 0.5, eye.y + (Math.random() - 0.5) * sh * 0.5, eye.z + (Math.random() - 0.5) * sh * 0.5); camera.up.set(0, 1, 0); camera.lookAt(look); if (roll) camera.rotateZ(roll);
+  const sh = q ? q.sh * TREMOR : 0; camera.position.set(eye.x + (Math.random() - 0.5) * sh * 0.5, eye.y + (Math.random() - 0.5) * sh * 0.5, eye.z + (Math.random() - 0.5) * sh * 0.5); camera.up.set(0, 1, 0); camera.lookAt(look); if (roll) camera.rotateZ(roll);
 }
 function c4IntroCor(q, t, dt) {
   if (!q.init) {
@@ -7894,7 +7904,7 @@ class Gfx {
     // tremor da câmara: passos pesados, rugidos, câmara na mão nas cenas
     const q0 = this.q0 || (this.q0 = new THREE.Quaternion()); q0.copy(camera.quaternion);
     this.trauma = Math.max(0, this.trauma - dt * 1.35);
-    const s = this.trauma * this.trauma, hand = state.cine ? 0.0045 : 0.0016, t = this.t;
+    const s = this.trauma * this.trauma * TREMOR, hand = state.cine ? 0.0022 : 0.0008, t = this.t;
     camera.rotateX(Math.sin(t * 37.1) * s * 0.028 + (Math.sin(t * 1.13) + Math.sin(t * 2.71) * 0.5) * hand);
     camera.rotateY(Math.sin(t * 31.7 + 1.7) * s * 0.026 + (Math.sin(t * 0.87 + 2) + Math.sin(t * 2.13) * 0.4) * hand);
     camera.rotateZ(Math.sin(t * 29.3 + 4.1) * s * 0.022 + Math.sin(t * 0.61) * hand * 0.6);
@@ -8569,6 +8579,57 @@ function think(dt, moving, running) {
   return { dist, clear };
 }
 
+/* ---------- OBJETIVO NO TOPO DO ECRÃ ---------- */
+// devolve [chave da etapa, texto, ponto para onde a seta aponta (ou null)]
+function objetivo(near, pend, target, td) {
+  const n = `${G.got}/${ITM().cnt || 4}`;
+  if (CH === 4 && C4.on) {
+    const z = C4.zone;
+    switch (C4.phase) {
+      case 'explore': return ['c4ex', 'Explora: procura gasolina e lê o que está nas paredes', null];
+      case 'chase': return ['c4ch', 'Queima-o: deita gasolina e acende', null];
+      case 'power': return ['c4pw', `Apanha as fontes de energia ${n}`, target];
+      case 'toRoom': return ['c4tr', 'Vai à sala de segurança', target];
+      case 'room': return ['c4rm', 'Esconde-te num armário e não respires', null];
+      case 'escape': return ['c4es', 'Foge pelo duto', target];
+      case 'yardIn': return ['c4yi', 'Prepara-te: ele vem aí', null];
+      case 'fight': return ['c4fi', 'Ataca-o: atira, queima-o ou usa o taser', null];
+      case 'elev': return ['c4el', 'Sobe para o elevador', z && z.elev ? { x: z.elev.x, z: z.elev.z } : null];
+      default: return null;
+    }
+  }
+  const quadro = CH === 1 ? 'da válvula' : CH === 2 ? 'do quadro de energia' : 'do elevador';
+  if (G.charge >= 0) {
+    if (!(Gt.on || td < 7)) return ['volta', `Volta para junto ${quadro}`, target];
+    return CH === 1 ? ['def', 'Abre a válvula: mantém a agulha no verde', null]
+      : CH === 2 ? ['def', 'Repete a sequência do quadro antes que ele parta a grade', null]
+      : ['def', `Defende o elevador: ${Math.ceil(G.charge)} s`, null];
+  }
+  if (near) return ['item', `Apanha ${CH === 2 ? 'as' : 'os'} ${ITM().item} ${n}`, target];
+  if (AI.state === 'furia') return ['furia', 'Ele está em fúria: foge e esconde-te', target];
+  if (pend) return ['painel', `Resolve os painéis ${G.panels}/${panels.length}`, target];
+  return CH === 1 ? ['saida', 'Vai à válvula da caldeira', target]
+    : CH === 2 ? ['saida', 'Liga o quadro de energia', target]
+    : ['saida', 'Liga o elevador', target];
+}
+function objetivoHud(near, pend, target, td) {
+  const el = $('goal'), o = PZ.on || CV.on ? null : objetivo(near, pend, target, td);
+  el.hidden = !o; if (!o) return;
+  const [chave, texto, alvo] = o;
+  if (G.goalKey !== chave) { G.goalKey = chave; el.classList.remove('novo'); void el.offsetWidth; el.classList.add('novo'); }
+  if ($('goalT').textContent !== texto) $('goalT').textContent = texto;
+  $('goalA').hidden = !alvo;
+  if (alvo) {
+    const dx = alvo.x - P.pos.x, dz = alvo.z - P.pos.z;
+    const a = Math.atan2(dx * Math.cos(P.yaw) - dz * Math.sin(P.yaw), -dx * Math.sin(P.yaw) - dz * Math.cos(P.yaw));
+    $('arrow').style.transform = `rotate(${Math.round(a * 57.3)}deg)`;
+    $('goalD').textContent = Math.round(Math.hypot(dx, dz)) + ' m';
+  }
+  // não fica por cima da barra de vida do chefe
+  const boss = document.getElementById('c4boss');
+  el.style.top = boss && boss.style.display === 'block' ? `${Math.round(boss.getBoundingClientRect().bottom) + 6}px` : '';
+}
+
 /* ---------- JOGADOR ---------- */
 const fwd = V(), tmp = V();
 function play(dt) {
@@ -8682,10 +8743,10 @@ function play(dt) {
   }
 
   // câmara
-  const bob = moving ? Math.sin(G.bob) * (running ? 0.085 : 0.045) : Math.sin(G.t * (1.4 + fear * 4)) * 0.012;
+  const bob = moving ? Math.sin(G.bob) * (running ? 0.055 : 0.03) : Math.sin(G.t * (1.4 + fear * 4)) * 0.012;
   G.shake *= Math.pow(0.02, dt);
   camera.position.set(P.pos.x, (G.holding ? 1.5 : 1.68) + bob, P.pos.z);
-  camera.rotation.set(P.pitch + (Math.random() - 0.5) * G.shake * 0.3, P.yaw + (Math.random() - 0.5) * G.shake * 0.3, Math.sin(G.bob / 2) * 0.006 * (moving ? 1 : 0));
+  camera.rotation.set(P.pitch + (Math.random() - 0.5) * G.shake * 0.3 * TREMOR, P.yaw + (Math.random() - 0.5) * G.shake * 0.3 * TREMOR, Math.sin(G.bob / 2) * 0.006 * (moving ? 1 : 0));
   if (G.hidden) { // dentro do armário, a olhar pelas frestas
     P.yaw = G.baseYaw + clamp(Math.atan2(Math.sin(P.yaw - G.baseYaw), Math.cos(P.yaw - G.baseYaw)), -0.45, 0.45); P.pitch = clamp(P.pitch, -0.3, 0.3);
     camera.position.set(G.hidden.p.x - G.hidden.dir.x * 0.08, 1.7 + Math.sin(G.t * 2) * 0.006, G.hidden.p.z - G.hidden.dir.z * 0.08);
@@ -8710,8 +8771,8 @@ function play(dt) {
   G.msgT -= dt; if (G.msgT <= 0) $('msg').style.opacity = 0;
   if (prompt) { $('msg').textContent = prompt + (G.hold > 0 ? ' ' + '▮'.repeat(Math.ceil(G.hold / 1.4 * 8)) : ''); $('msg').style.opacity = 1; G.msgT = 0.15; }
   G.capT -= dt; if (G.capT <= 0) $('cap').textContent = '';
-  const ba = Math.atan2((target.x - P.pos.x) * Math.cos(P.yaw) - (target.z - P.pos.z) * Math.sin(P.yaw), -(target.x - P.pos.x) * Math.sin(P.yaw) - (target.z - P.pos.z) * Math.cos(P.yaw));
-  const html = `<b>${G.got}/${ITM().cnt || 4}</b> ${ITM().item}${HOS() ? ' · painéis ' + G.panels + '/' + panels.length : ''}${CH === 4 && C4.zone?.kind === 'yard' ? '' : `<br>${near ? ITM().one : CH === 1 ? 'válvula' : CH === 2 ? 'quadro de energia' : 'elevador'} <span id="arrow" style="transform:rotate(${Math.round(ba * 57.3)}deg)">↑</span> ${Math.round(td)} m`}<br>lanterna ${G.torch ? 'ligada' : 'apagada'}${SEM_MIC ? '' : `<br>microfone ${Voice.status}${Voice.on ? ' <span id="vu">' + '▮'.repeat(Math.ceil(Voice.level * 8)) + '</span>' : ''}`}`;
+  objetivoHud(near, pend, target, td);
+  const html = `lanterna ${G.torch ? 'ligada' : 'apagada'}${SEM_MIC ? '' : `<br>microfone ${Voice.status}${Voice.on ? ' <span id="vu">' + '▮'.repeat(Math.ceil(Voice.level * 8)) + '</span>' : ''}`}`;
   if (Voice.wordsT > 0 && Voice.words) { $('cap').textContent = `Ele ouviu: «${Voice.words.slice(-60)}»`; G.capT = 0.2; }
   if (html !== G.html) $('obj').innerHTML = G.html = html;
   $('mC').style.width = G.calm + '%'; $('mC').style.background = G.calm < 35 ? 'var(--rust)' : 'var(--tube)';
