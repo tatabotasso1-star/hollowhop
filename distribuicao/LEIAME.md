@@ -5,7 +5,7 @@
 >
 > **1.0.0 (29/12/2026):** primeiro porte para o californiagames.io (PlataformaSDK).
 
-No portal o jogo chama-se **Below the Dark** (endereço `below-the-dark`, conta de desenvolvedor Tata Moura). O
+No portal o jogo chama-se **Below the Dark** (endereço `below-the-dark`). O
 projeto, a pasta e o zip continuam com o slug interno `hollowhop`.
 
 ## O que enviar

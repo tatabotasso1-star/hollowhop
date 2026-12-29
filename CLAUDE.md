@@ -13,7 +13,7 @@ A fonte do jogo é **um único arquivo**, `jogo.html` (~11,7 MB, ~8.900 linhas),
 testes, e o jogo não usa o kit multiportal. O pacote do californiagames.io é gerado a partir dele (ver "Pacote do
 portal"). Catálogo no cofre: `../Nettools Games/Jogos/hollowhop.md`.
 
-Git: repositório privado `github.com/tatabotasso1-star/hollowhop` (branch `main`), numa conta diferente da dos
+Git: repositório público `github.com/tatabotasso1-star/hollowhop` (branch `main`), numa conta diferente da dos
 outros jogos (`sabotageBR`). O `.git/config` local traz um `credential.helper` próprio, que pega o token dessa conta
 com `gh auth token --user tatabotasso1-star`; por isso `git push` funciona seja qual for a conta ativa do `gh`. Num
 clone novo é preciso refazer esse helper (ou `gh auth switch --user tatabotasso1-star`). Os commits usam o e-mail
