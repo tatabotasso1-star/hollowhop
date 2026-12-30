@@ -559,7 +559,7 @@ function makeMaterials() {
   M.tie = phys({ color: 0x35174f, normalMap: M.n.cloth, roughness: 0.55, sheen: 0.8, sheenColor: new THREE.Color(0x8050b0) });
   M.blue = std({ color: 0x2b4058, roughness: 0.85, map: T.metal, normalMap: M.n.cloth });
   M.green = metal(0x2f6138, 0.75, 0.6, { clearcoat: 0.5, clearcoatRoughness: 0.2 });
-  M.face = gfxDetail(phys({ map: T.face, normalMap: M.n.face, roughnessMap: T.faceR, roughness: 1.15, clearcoat: 0.2, clearcoatRoughness: 0.35, envMapIntensity: 0.75 }), 0.8, 0.3); // louça velha, baça
+  M.face = gfxDetail(phys({ map: T.face, normalMap: M.n.face, normalScale: new THREE.Vector2(1.15, 1.15), color: 0xfff6e4, roughnessMap: T.faceR, roughness: 1.6, clearcoat: 0.04, clearcoatRoughness: 0.5, envMapIntensity: 0.42 }), 0.6, 0.3); // louça velha, baça
   M.black = std({ color: 0x050303, roughness: 0.9 });
   M.eye = std({ color: 0x220000, emissive: 0xff2a12, emissiveIntensity: 1.8, roughness: 0.15 });
   const iris = canvasTex(256, 256, g => { // fibras da íris, anel escuro e brilho no centro (tons neutros: a cor vem do material)
@@ -574,8 +574,17 @@ function makeMaterials() {
   M.glint = new THREE.MeshBasicMaterial({ color: 0xfff4d8 });
   M.lens = phys({ color: 0x1a0204, emissive: 0x3a0404, roughness: 0.04, metalness: 0.5, clearcoat: 1 });
   M.hair = phys({ color: 0xc39a30, roughness: 0.45, sheen: 1, sheenColor: new THREE.Color(0xffe08a) });
-  M.ear = phys({ color: 0x74492a, normalMap: M.n.cloth, map: T.cloth, roughness: 0.9, sheen: 1, sheenColor: new THREE.Color(0x9a6a40) });
-  M.earIn = std({ color: 0x8a5a54, map: T.cloth, normalMap: M.n.cloth, roughness: 0.8 });
+  const veludo = texOrelha(5101, { base: '#8a5a32', manchas: ['38,20,10', '150,104,56', '70,42,22', '92,20,12', '24,14,8'], extra: (g, w, h, r) => {
+    for (let i = 0; i < 7; i++) { // remendos de outro pano, presos à pressa
+      const x = 20 + r() * (w - 110), y = 60 + r() * (h - 170), lw = 40 + r() * 60, lh = 46 + r() * 90;
+      g.save(); g.translate(x + lw / 2, y + lh / 2); g.rotate((r() - 0.5) * 0.7);
+      g.fillStyle = ['rgba(104,82,50,.92)', 'rgba(72,32,22,.92)', 'rgba(122,98,62,.85)'][i % 3]; g.fillRect(-lw / 2, -lh / 2, lw, lh);
+      g.strokeStyle = 'rgba(214,190,140,.6)'; g.lineWidth = 2.5; g.setLineDash([7, 6]); g.strokeRect(-lw / 2 + 4, -lh / 2 + 4, lw - 8, lh - 8); g.setLineDash([]); g.restore();
+    }
+  } });
+  const forro = texOrelha(5102, { base: '#9a5c50', manchas: ['60,16,14', '176,112,96', '108,34,30', '38,20,14', '150,120,90'], veia: 'rgba(52,8,14,.62)', extra: (g, w, h, r) => { for (let i = 0; i < 3; i++) pontosDeSutura(g, 50 + r() * 100, 200 + r() * 640, 0.9 + r() * 1.3, 6, 'rgba(206,188,150,.85)'); } });
+  M.ear = phys({ map: veludo, normalMap: normalFrom(veludo, 2.6), color: 0xc9b4a0, roughness: 0.92, sheen: 0.85, sheenColor: new THREE.Color(0x8a5c34), sheenRoughness: 0.45 });
+  M.earIn = std({ map: forro, normalMap: normalFrom(forro, 2.2), color: 0xc4aca4, roughness: 0.66 });
   M.cable = [0x16120f, 0x4a120c, 0x24401f, 0x23202a].map(c => phys({ color: c, roughness: 0.35, metalness: 0.3, clearcoat: 0.6 }));
 }
 
@@ -665,10 +674,10 @@ function hollowMats() {
   if (hhMats) return hhMats;
   const m = (color, rough, met, extra) => phys({ map: T.metal, normalMap: M.n.metal, roughnessMap: T.metal, color, roughness: rough, metalness: met, envMapIntensity: 1.4, ...extra });
   hhMats = {
-    armor: gfxDetail(m(0xc2b8a6, 1.7, 0.6), 1, 1),           // metal sujo, fosco
-    paint: gfxDetail(m(0x64a470, 1.3, 0.3, { clearcoat: 0.25, clearcoatRoughness: 0.45 }), 1, 0.9), // tinta verde gasta
-    paintDark: gfxDetail(m(0x9c9488, 1.55, 0.65), 1, 1),
-    iron: gfxDetail(m(0x857a6e, 1.45, 0.72), 1, 0.8),
+    armor: gfxDetail(m(0xd2c8b4, 1.95, 0.42), 1, 1),         // metal sujo, fosco
+    paint: gfxDetail(m(0x70b27c, 1.65, 0.22, { clearcoat: 0.12, clearcoatRoughness: 0.55 }), 1, 0.9), // tinta verde gasta
+    paintDark: gfxDetail(m(0xb6ac98, 1.9, 0.44), 1, 1),
+    iron: gfxDetail(m(0x9e907e, 1.75, 0.55), 1, 0.8),
     blade: gfxDetail(m(0xc2c4c6, 0.55, 1, { clearcoat: 0.4, clearcoatRoughness: 0.15 }), 0.8, 0.4),
     red: gfxDetail(m(0xb03a28, 0.8, 0.42, { clearcoat: 0.45, clearcoatRoughness: 0.25 }), 1, 0.9) // chapa vermelha lascada
   };
@@ -807,28 +816,99 @@ function hopHair(shape, bare, U) { // cabelo amarelo despenteado: ~520 mechas + 
   }
   return group;
 }
-function hopEar(r0, r1, len, i, s, tip) { // um troço de orelha: folha de pano em concha, de bordos esfiapados
-  const NU = 14, NV = 8, out = [];
-  const nz = (a, b) => Math.sin(a * 12.9 + b * 4.7) * Math.sin(a * 3.1 - b * 9.3);
-  for (const front of [false, true]) {
-    const pos = [], uv = [], idx = [];
-    for (let b = 0; b <= NV; b++) {
-      const v = b / NV, gv = i + v, r = THREE.MathUtils.lerp(r0, r1, v) * (tip ? 1 - v * v * 0.5 : 1);
-      for (let a = 0; a <= NU; a++) {
-        const u = a / NU * 2 - 1, edge = Math.abs(u);
-        const notch = Math.max(0, nz(gv * 0.9, s * 2.3 + Math.sign(u))) * 0.3 + Math.max(0, nz(gv * 3.7, s + u)) * 0.14;
-        const x = u * r * 1.12 * (1 - notch * edge ** 4);
-        const cup = edge * edge * r * 0.62, wr = nz(u * 0.8 + s, gv * 1.6) * 0.022 + nz(u * 2.1, gv * 4.3 + s) * 0.008;
-        const thick = front ? -0.012 + u * u * 0.012 : -0.075 * (1 - edge ** 3) - 0.004;
-        pos.push(x, v * len * 1.04 - 0.008, cup + wr + thick);
-        uv.push(a / NU * 0.6 + (s > 0 ? 0.3 : 0), gv * 0.22);
-      }
-    }
-    for (let b = 0; b < NV; b++) for (let a = 0; a < NU; a++) { const q = b * (NU + 1) + a, t = q + NU + 1; front ? idx.push(q, q + 1, t, q + 1, t + 1, t) : idx.push(q, t, q + 1, q + 1, t, t + 1); }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); out.push(g);
+/* ---------- ORELHAS: volume a sério, numa só malha presa a uma cadeia de ossos ---------- */
+const ruidoOr = (a, b) => Math.sin(a * 12.9 + b * 4.7) * Math.sin(a * 3.1 - b * 9.3);
+function orelhaForma(o) { // n troços de comprimento seg · W larguras · esp espessura · concha · fundo (cova do forro) · cortes [lado, altura, meia-altura, fundura]
+  const { n, seg, W, esp, concha, fundo, cortes = [], s = 1, franja = 0.08 } = o, L = n * seg, maxW = Math.max(...W);
+  const larg = v => {
+    const t = v * n, i = Math.min(n - 1, t | 0), f = t - i, p0 = W[Math.max(0, i - 1)], p1 = W[i], p2 = W[i + 1], p3 = W[Math.min(n, i + 2)];
+    const r = 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f * f * f);
+    return Math.max(0.006, r / 2 * (v > 0.9 ? Math.sqrt(Math.max(0.04, 1 - ((v - 0.9) / 0.1) ** 2)) : 1));
+  };
+  const corte = (v, u) => { let d = Math.max(0, ruidoOr(v * 17, s * 2.3 + Math.sign(u))) * franja; for (const [lado, c, h, k] of cortes) if (Math.sign(u) === lado) d = Math.max(d, k * Math.max(0, 1 - Math.abs(v - c) / h)); return d; };
+  const ponto = (u, v, frente) => { // u de bordo a bordo (−1..1), v da raiz à ponta (0..1)
+    const r = larg(v), e = Math.abs(u), c = Math.pow(Math.max(0, 1 - u * u), 0.3);
+    const th = esp * (1.15 - 0.55 * v) * Math.min(1, 0.25 + r * 2.2 / maxW);
+    let z = e * e * r * concha + ruidoOr(u * 0.8 + s, v * n * 1.6) * 0.012 + ruidoOr(u * 2.1, v * n * 4.3 + s) * 0.005;
+    if (!frente) z -= th * 0.65 * c;
+    else z += th * 0.35 * c - Math.min(fundo * r, th * 0.75) * Math.pow(Math.max(0, 1 - (u / 0.72) ** 2), 1.5) + th * 0.5 * c * Math.exp(-(((e - 0.8) / 0.09) ** 2));
+    return [u * r * (1 - corte(v, u) * e * e * e), v * L, z];
+  };
+  const NU = 18, NV = n * 8, pos = [], uvF = [], uvD = [], bake = [], idx = [], fora = [], dentro = [], us = [];
+  for (let a = 0; a <= NU; a++) us.push(Math.sin((a / NU - 0.5) * Math.PI));
+  for (const frente of [false, true]) for (let b = 0; b <= NV; b++) for (let a = 0; a <= NU; a++) {
+    const u = us[a], v = b / NV; pos.push(...ponto(u, v, frente));
+    uvF.push((u * 0.5 + 0.5) * 0.6 + (s > 0 ? 0.37 : 0), v * n * 0.2); uvD.push(u / 1.44 + 0.5, v);
+    bake.push(Math.min(0.8, 0.5 * Math.max(0, 1 - v / 0.2) + (frente ? 0.22 * Math.max(0, 1 - (u / 0.72) ** 2) * (1 - v * 0.6) : 0)), 0);
   }
-  return out;
+  const NP = (NU + 1) * (NV + 1);
+  for (let lado = 0; lado < 2; lado++) for (let b = 0; b < NV; b++) for (let a = 0; a < NU; a++) {
+    const q = lado * NP + b * (NU + 1) + a, t = q + NU + 1, tri = lado ? [q, q + 1, t, q + 1, t + 1, t] : [q, t, q + 1, q + 1, t, t + 1];
+    idx.push(...tri); (lado && Math.abs((us[a] + us[a + 1]) / 2) < 0.72 ? dentro : fora).push(...tri);
+  }
+  const P = new THREE.Float32BufferAttribute(pos, 3), tudo = new THREE.BufferGeometry(); tudo.setAttribute('position', P); tudo.setIndex(idx); tudo.computeVertexNormals();
+  const N = tudo.attributes.normal, soma = V();
+  for (let b = 0; b <= NV; b++) for (const a of [0, NU]) { // o bordo fica redondo, sem vinco entre a frente e as costas
+    const i = b * (NU + 1) + a, j = i + NP; soma.set(N.getX(i) + N.getX(j), N.getY(i) + N.getY(j), N.getZ(i) + N.getZ(j)).normalize(); N.setXYZ(i, soma.x, soma.y, soma.z); N.setXYZ(j, soma.x, soma.y, soma.z);
+  }
+  const parte = (ix, uv) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', P); g.setAttribute('normal', N); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aBake', new THREE.Float32BufferAttribute(bake, 2)); g.setIndex(ix); g.computeBoundingSphere(); return g; };
+  return { fora: parte(fora, uvF), dentro: parte(dentro, uvD), ponto, L, n, seg };
+}
+function prenderOssos(g, n, seg) { // cada vértice segue o osso da sua altura e mistura-se com o vizinho na junta
+  if (g.attributes.skinIndex) return g;
+  const p = g.attributes.position, si = new Uint16Array(p.count * 4), sw = new Float32Array(p.count * 4);
+  for (let i = 0; i < p.count; i++) {
+    const t = Math.min(n - 1e-3, Math.max(0, p.getY(i) / seg)), k = t | 0, f = t - k;
+    let k2 = k, w = 0;
+    if (f < 0.5 && k > 0) { k2 = k - 1; w = 0.5 - f; } else if (f >= 0.5 && k < n - 1) { k2 = k + 1; w = f - 0.5; }
+    si[i * 4] = k; si[i * 4 + 1] = k2; sw[i * 4] = 1 - w; sw[i * 4 + 1] = w;
+  }
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  return g;
+}
+function orelhaMontar(pai, f, pecas) { // pecas: [geometria, material, faz sombra] — todas presas à mesma cadeia de ossos
+  const base = new THREE.Group(), chain = []; let q = base;
+  for (let i = 0; i < f.n; i++) { const j = new THREE.Bone(); j.position.y = i ? f.seg : 0; q.add(j); q = j; chain.push(j); }
+  base.updateMatrixWorld(true);
+  const sk = new THREE.Skeleton(chain);
+  for (const [geo, mat, sombra] of pecas) {
+    const m = new THREE.SkinnedMesh(prenderOssos(geo, f.n, f.seg), mat); m.castShadow = sombra !== false; m.receiveShadow = true; m.frustumCulled = false;
+    base.add(m); m.updateMatrixWorld(true); m.bind(sk, m.matrixWorld);
+  }
+  pai.add(base);
+  const em = (obj, x, y, z) => { const k = Math.min(f.n - 1, Math.max(0, Math.floor(y / f.seg))); chain[k].add(obj); obj.position.set(x, y - k * f.seg, z); return obj; }; // prende um ferro ou ponto ao osso certo
+  return { base, chain, em };
+}
+function texOrelha(semente, o) { // forro da orelha: pele ou pano com veias, manchas e poros
+  const r = rng(semente);
+  return canvasTex(256, 1024, (g, w, h) => {
+    g.fillStyle = o.base; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 340; i++) {
+      const x = r() * w, y = r() * h, rad = 5 + r() * r() * 46, c = o.manchas[r() * o.manchas.length | 0], gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, `rgba(${c},.5)`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    g.lineCap = 'round';
+    const veia = (x, y, a, esp, len) => {
+      for (let k = 0; k < len; k++) {
+        const nx = x + Math.sin(a) * 9, ny = y - Math.cos(a) * 9; g.strokeStyle = o.veia; g.lineWidth = esp; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
+        x = nx; y = ny; a = a * 0.92 + (r() - 0.5) * 0.6; esp *= 0.975;
+        if (esp > 1.1 && r() < 0.08) veia(x, y, a + (r() < 0.5 ? -1 : 1) * (0.5 + r() * 0.7), esp * 0.62, len * 0.45 | 0);
+      }
+    };
+    if (o.veia) for (let i = 0; i < 6; i++) veia(w * (0.22 + 0.56 * r()), h, (r() - 0.5) * 0.5, 2.5 + r() * 3.5, 50 + r() * 60 | 0);
+    const lado = g.createLinearGradient(0, 0, w, 0); lado.addColorStop(0, 'rgba(8,2,2,.6)'); lado.addColorStop(0.24, 'rgba(8,2,2,0)'); lado.addColorStop(0.76, 'rgba(8,2,2,0)'); lado.addColorStop(1, 'rgba(8,2,2,.6)'); g.fillStyle = lado; g.fillRect(0, 0, w, h);
+    const alto = g.createLinearGradient(0, h, 0, 0); alto.addColorStop(0, 'rgba(6,1,1,.8)'); alto.addColorStop(0.28, 'rgba(6,1,1,0)'); alto.addColorStop(0.72, 'rgba(6,1,1,0)'); alto.addColorStop(1, 'rgba(6,1,1,.6)'); g.fillStyle = alto; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 6000; i++) { g.fillStyle = r() < 0.62 ? 'rgba(10,2,2,.34)' : 'rgba(255,226,208,.13)'; g.fillRect(r() * w, r() * h, 1 + r() * 1.8, 1 + r() * 1.8); }
+    if (o.extra) o.extra(g, w, h, r);
+  });
+}
+function pontosDeSutura(g, x, y, a, n, linha, passo = 17) { // costura grosseira: um rasgo fechado à mão
+  for (let k = 0; k < n; k++) {
+    const nx = x + Math.cos(a) * passo, ny = y + Math.sin(a) * passo, mx = (x + nx) / 2, my = (y + ny) / 2;
+    g.strokeStyle = 'rgba(10,2,2,.92)'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
+    g.strokeStyle = linha; g.lineWidth = 2.4; g.beginPath(); g.moveTo(mx - Math.sin(a) * 11, my + Math.cos(a) * 11); g.lineTo(mx + Math.sin(a) * 11, my - Math.cos(a) * 11); g.stroke();
+    x = nx; y = ny; a += Math.sin(k * 2.3) * 0.18;
+  }
 }
 function domeGeo(rad, curve) { // disco abaulado (íris), com UV planar
   const g = new THREE.CircleGeometry(rad, 40, 0, Math.PI * 2), p = g.attributes.position;
@@ -981,15 +1061,47 @@ class Hollowhop {
     const k = this.headK = new THREE.Group(); k.position.y = 0.55; k.scale.setScalar(1.18); h.add(k);
     // máscara esculpida: órbitas fundas, maçãs do rosto, queixo afilado
     const bump = (d, x, y, z, w) => Math.exp(-((d.x - x) ** 2 + (d.y - y) ** 2 + (d.z - z) ** 2) / w);
+    const relevo = d => { // o mesmo relevo vale para a malha da máscara, os olhos, a boca e o cabelo
+      let r = 1;
+      for (const s of [-1, 1]) {
+        r -= 0.07 * bump(d, s * 0.78, 0.26, 0.56, 0.045);              // têmporas fundas
+        r -= (s > 0 ? 0.13 : 0.095) * bump(d, s * 0.5, -0.33, 0.8, 0.022); // faces cavadas, uma mais que a outra
+        r += 0.065 * bump(d, s * 0.62, -0.08, 0.78, 0.014);            // maçãs do rosto salientes
+        r += 0.085 * bump(d, s * 0.3, 0.31, 0.9, 0.01) + 0.04 * bump(d, s * 0.52, 0.27, 0.82, 0.012); // arcadas carregadas
+        r -= 0.055 * bump(d, s * 0.31, 0.09, 0.95, 0.011);             // olhos enterrados
+        r += 0.055 * bump(d, s * 0.17, -0.23, 0.96, 0.009);            // focinho
+        r -= 0.032 * (bump(d, s * 0.24, -0.14, 0.96, 0.004) + bump(d, s * 0.37, -0.25, 0.9, 0.004)); // sulcos até à boca
+      }
+      r -= 0.075 * bump(d, 0.46, 0.56, 0.68, 0.012);                   // amolgadela na testa
+      r += 0.045 * bump(d, 0, 0.06, 1, 0.006) + 0.04 * bump(d, 0, -0.72, 0.69, 0.02) - 0.03 * bump(d, 0, 0.3, 0.95, 0.008);
+      return r + 0.009 * Math.sin(d.x * 23 + d.y * 11) * Math.sin(d.y * 19 - d.z * 13); // louça empenada
+    };
     const shape = d => {
       let r = 1;
       for (const s of [-1, 1]) { r -= 0.16 * bump(d, s * 0.34, 0.1, 0.93, 0.03); r += 0.05 * bump(d, s * 0.36, 0.34, 0.87, 0.04) + 0.07 * bump(d, s * 0.55, -0.16, 0.8, 0.05); }
       r -= 0.09 * bump(d, 0, -0.42, 0.9, 0.05); r += 0.05 * bump(d, 0, -0.14, 0.99, 0.015);
+      r *= relevo(d);
       const taper = d.y < -0.2 ? 1 - (-0.2 - d.y) * 0.34 : 1;
       return V(d.x * r * taper, d.y * r * 1.08, d.z * r * 0.9 * (d.y < -0.2 ? 1 - (-0.2 - d.y) * 0.12 : 1));
     };
     const hm = hollowMats();
-    mesh(blGeo('hhMask'), M.face, k);
+    const esculpir = nome => { // aplica o relevo à peça feita no Blender e escurece as cavidades
+      const g = blGeo(nome).clone(), p = g.attributes.position, bk = g.attributes.aBake, d = V();
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        d.set(x, y / 1.08, z / 0.9).normalize();
+        const t = d.y < -0.2 ? 1 - (-0.2 - d.y) * 0.34 : 1, tz = d.y < -0.2 ? 1 - (-0.2 - d.y) * 0.12 : 1;
+        d.set(x / t, y / 1.08, z / (0.9 * tz)).normalize();
+        const m = relevo(d); p.setXYZ(i, x * m, y * m, z * m);
+        bk.setX(i, Math.min(1, bk.getX(i) * 0.8 + Math.max(0, 1 - m) * 2.6));
+      }
+      g.computeVertexNormals();
+      const N = g.attributes.normal, junta = new Map(); // vértices repetidos (costuras de UV) partilham a normal
+      for (let i = 0; i < p.count; i++) { const k2 = `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`; (junta.get(k2) || junta.set(k2, []).get(k2)).push(i); }
+      for (const ix of junta.values()) if (ix.length > 1) { d.set(0, 0, 0); for (const i of ix) d.set(d.x + N.getX(i), d.y + N.getY(i), d.z + N.getZ(i)); d.normalize(); for (const i of ix) N.setXYZ(i, d.x, d.y, d.z); }
+      g.computeBoundingSphere(); return g;
+    };
+    mesh(esculpir('hhMask'), M.face, k);
     mesh(blGeo('hhSkullA', 2), hm.paintDark, k); mesh(blGeo('hhSkullB', 3), hm.iron, k); // o que está por baixo da máscara
     mesh(sph(0.3, 20, 14), M.black, k, 0, -0.3, 0.3).scale.set(1.2, 0.55, 1);
     mesh(sph(0.036, 12, 8), M.eye, k).position.copy(shape(V(0.56, 0.5, 0.66).normalize()).multiplyScalar(0.775));
@@ -1011,7 +1123,7 @@ class Hollowhop {
     this.headJaw = new THREE.Group(); k.add(this.headJaw);
     const lipY = x => -0.45 + x * x * 0.82;
     const lip = (dy, mat, parent, r) => { const pts = []; for (let i = 0; i <= 16; i++) { const x = -0.52 + i / 16 * 1.04; pts.push(on(x, lipY(x) + dy * (1 - (x / 0.54) ** 2), 0.012)); } tube(parent, pts, r, mat, 40); };
-    mesh(blGeo('hhJawPc'), M.face, this.headJaw); // o queixo é uma peça solta: a boca abre mesmo
+    mesh(esculpir('hhJawPc'), M.face, this.headJaw); // o queixo é uma peça solta: a boca abre mesmo
     lip(0.09, M.blood, k, 0.014); lip(-0.105, M.blood, this.headJaw, 0.018);
     const needle = toothGeo(), bq = new THREE.Matrix4();
     for (let i = 0; i < 27; i++) {
@@ -1027,21 +1139,18 @@ class Hollowhop {
     // cabelo amarelo despenteado: mechas largas com textura de fios (ver hopHair)
     this.hairU = { uHairT: { value: 0 }, uHairK: { value: 0 } };
     k.add(hopHair(shape, d => d.y < 0.3 && d.z > -0.2 || d.y < -0.25 || d.z > 0.45 && d.y < 0.78, this.hairU));
-    // orelhas compridas, afiladas e caídas
+    // orelhas compridas, afiladas e caídas: veludo gasto, grosso, com o forro remendado
     this.ears = [];
-    const rad = [0.13, 0.19, 0.245, 0.265, 0.25, 0.215, 0.165, 0.11, 0.045], len = 0.36;
+    const W = [0.29, 0.43, 0.55, 0.59, 0.56, 0.48, 0.37, 0.25, 0.09];
     for (const s of [-1, 1]) {
-      const chain = []; let parent = k;
-      for (let i = 0; i < 8; i++) {
-        const j = new THREE.Group();
-        if (i === 0) j.position.set(s * 0.42, 0.7, -0.14); else j.position.y = len;
-        const [back, front] = hopEar(rad[i], rad[i + 1], len, i, s, i === 7);
-        mesh(back, M.ear, j); mesh(front, M.earIn, j);
-        if (i > 1 && i < 6 && (i + (s < 0 ? 1 : 0)) % 2 === 0) for (let q = 0; q < 4; q++) for (const t of [-1, 1]) // remendo cosido em cruz
-          mesh(box(0.008, 0.09, 0.008), M.black, j, (q - 1.5) * 0.02 * s + rad[i] * 0.45 * s, 0.08 + q * 0.07, rad[i] * 0.2).rotation.z = t * 0.75;
-        parent.add(j); parent = j; chain.push(j);
+      const f = orelhaForma({ n: 8, seg: 0.36, W, esp: 0.12, concha: 0.55, fundo: 0.22, s, franja: 0.1, cortes: s < 0 ? [[1, 0.62, 0.05, 0.5], [-1, 0.83, 0.04, 0.45]] : [[-1, 0.37, 0.04, 0.38], [1, 0.79, 0.05, 0.3]] });
+      const o = orelhaMontar(k, f, [[f.fora, M.ear], [f.dentro, M.earIn]]);
+      o.base.position.set(s * 0.42, 0.7, -0.14);
+      for (const i of s < 0 ? [2, 4] : [3, 5]) for (let q = 0; q < 4; q++) { // remendo cosido em cruz
+        const u = s * (0.18 + q * 0.09), v = (i + 0.2 + q * 0.2) / 8, p = f.ponto(u, v, true);
+        for (const t of [-1, 1]) o.em(mesh(box(0.009, 0.1, 0.009), M.black, null), p[0], p[1], p[2] + 0.006).rotation.z = t * 0.75;
       }
-      this.ears.push({ s, chain });
+      this.ears.push({ s, chain: o.chain });
     }
   }
   buildArms() { // braços, garras e mãos modelados em tools/hollow.py
@@ -1319,7 +1428,13 @@ function makeRiptorAssets() {
   T.rip = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); for (let k = 0; k < 4; k++) { const x0 = 40 + k * 46 + Math.random() * 8; for (const [col, lw, dx] of [['rgba(10,6,5,0.95)', 7, 0], ['rgba(210,200,185,0.45)', 2, -5]]) { g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0 + dx, 10 + Math.random() * 20); g.bezierCurveTo(x0 + 18 + dx, 80, x0 - 14 + dx, 150, x0 + 10 + dx, 230 - Math.random() * 30); g.stroke(); } } }, true);
   M.rip = std({ map: T.rip, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3 });
   M.fur = M.skin; M.plate = M.rust.clone(); M.plate.side = THREE.DoubleSide; M.nose = phys({ color: 0x0b0606, roughness: 0.12, clearcoat: 1 }); if (M._env) for (const [m, k] of [[M.plate, 0.45], [M.nose, 1]]) { m.envMap = M._env; m.envMapIntensity = k; }
-  M.core = std({ color: 0x200404, emissive: 0xff3a14, emissiveIntensity: 3, roughness: 0.2 });
+  const rv = rng(911), veias = canvasTex(512, 256, (g, w, h) => {
+    g.fillStyle = '#8a8a8a'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 90; i++) { const x = rv() * w, y = rv() * h, r = 10 + rv() * 40, gr = g.createRadialGradient(x, y, 0, x, y, r), claro = rv() < 0.4; gr.addColorStop(0, claro ? 'rgba(255,255,255,.75)' : 'rgba(10,10,10,.7)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    g.lineCap = 'round'; g.strokeStyle = 'rgba(8,0,0,.9)';
+    for (let i = 0; i < 40; i++) { let x = rv() * w, y = rv() * h, a = rv() * 6.283, l = 2 + rv() * 4; for (let k = 0; k < 14; k++) { a += (rv() - 0.5) * 1.1; const nx = x + Math.cos(a) * 9, ny = y + Math.sin(a) * 9; g.lineWidth = l; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); x = nx; y = ny; l *= 0.9; } }
+  });
+  M.core = std({ color: 0x200404, emissive: 0xff3a14, emissiveMap: veias, emissiveIntensity: 3, roughness: 0.2 });
   M.cavity = std({ color: 0x1a0505, roughness: 0.6, map: T.flesh });
   M.glint = new THREE.MeshBasicMaterial({ color: 0xffb36a, toneMapped: false });
   M.mattress = std({ color: 0x2b3a46, roughness: 0.5, metalness: 0.05, map: T.cloth });
@@ -1384,7 +1499,10 @@ function ripMats() {
   const fur = std({ map: ripFurTex(), vertexColors: true, roughness: 0.76, metalness: 0, alphaTest: 0.36, alphaToCoverage: true, side: THREE.DoubleSide, emissive: 0x0b0202, envMap: env, envMapIntensity: 0.35 });
   fur.onBeforeCompile = sh => { // as duas faces de cada mecha recebem a luz como a pele por baixo
     sh.uniforms.uDetK = { value: new THREE.Vector2(0.3, 0) };
-    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''))
+      .replace('#include <opaque_fragment>', `{ float penugem = pow(1.0 - saturate(abs(dot(normalize(normal), geometryViewDir))), 2.2); // o contorno do pelo acende-se contra a luz
+  outgoingLight += (reflectedLight.directDiffuse * 1.6 + reflectedLight.indirectDiffuse * 0.9) * penugem; }
+#include <opaque_fragment>`);
   };
   fur.customProgramCacheKey = () => 'ripFur';
   const metal = (color, rough, met, k) => gfxDetail(std({ map: steel, normalMap: M.n.rust, color, roughness: rough, metalness: met, envMap: env, envMapIntensity: k }), 0.55, 0.3);
@@ -1493,26 +1611,6 @@ function mergeTeeth(list) { // todos os dentes de uma maxila numa só malha (men
   out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   out.computeBoundingSphere(); return out;
 }
-const cupZ = (w, x) => { const r = w / 2, e = Math.min(1, Math.abs(x) / r); return e * e * r * 0.42 - 0.036 * (1 - e * e * e) - 0.006; };
-function ripEar(w0, w1, len, i, s, tip) { // orelha: pano em concha, bordos esfiapados, face de fora e de dentro
-  const NU = 10, NV = 6, out = [], nz = (a, b) => Math.sin(a * 12.9 + b * 4.7) * Math.sin(a * 3.1 - b * 9.3);
-  for (const front of [false, true]) {
-    const pos = [], uv = [], idx = [];
-    for (let b = 0; b <= NV; b++) {
-      const v = b / NV, gv = i + v, r = THREE.MathUtils.lerp(w0, w1, v) / 2 * (tip ? 1 - v * v * 0.55 : 1);
-      for (let a = 0; a <= NU; a++) {
-        const u = a / NU * 2 - 1, e = Math.abs(u);
-        const notch = Math.max(0, nz(gv * 0.9, s * 2.3 + Math.sign(u))) * 0.45 + Math.max(0, nz(gv * 3.7, s + u)) * 0.22;
-        const wr = nz(u * 0.8 + s, gv * 1.6) * 0.012 + nz(u * 2.1, gv * 4.3 + s) * 0.005;
-        pos.push(u * r * (1 - notch * e * e * e), v * len * 1.05 - 0.006, e * e * r * 0.42 + wr + (front ? -0.004 : -0.036 * (1 - e * e * e) - 0.006));
-        uv.push(a / NU * 0.5 + (s > 0 ? 0.4 : 0), gv * 0.18);
-      }
-    }
-    for (let b = 0; b < NV; b++) for (let a = 0; a < NU; a++) { const q = b * (NU + 1) + a, t = q + NU + 1; if (front) idx.push(q, q + 1, t, q + 1, t + 1, t); else idx.push(q, t, q + 1, q + 1, t, t + 1); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); out.push(g);
-  }
-  return out;
-}
 class Riptor {
   constructor(scene) {
     this.root = new THREE.Group(); scene.add(this.root);
@@ -1543,7 +1641,7 @@ class Riptor {
     // peito aberto: cavidade de carne escura, costelas partidas de metal e o coração artificial numa redoma rachada
     mesh(blGeo('rpCav', 2), S.cav, tr);
     mesh(blGeo('rpTorsoB', 2), S.metal, tr);
-    this.coreMesh = mesh(sph(0.2, 28, 20), M.core, tr, 0, 1.02, 0.6);
+    this.coreMesh = mesh(lumpy(sph(0.2, 40, 30), 0.02, 9), M.core, tr, 0, 1.02, 0.6);
     mesh(sph(0.29, 28, 20), phys({ color: 0xffffff, transparent: true, opacity: 0.14, roughness: 0.02, clearcoat: 1, envMap: M._env, envMapIntensity: 1.6, depthWrite: false }), tr, 0, 1.02, 0.6);
     for (let i = 0; i < 3; i++) { const c = mesh(tor(0.3, 0.014, 8, 30), S.metal, tr, 0, 1.02, 0.6); c.rotation.set(i * 1.05, i * 0.6, 0); }
     for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28, p0 = V(Math.cos(a) * 0.26, 1.02 + Math.sin(a) * 0.26, 0.6), p1 = V(Math.cos(a) * 0.5, 1.02 + Math.sin(a) * 0.72, 0.4); tube(tr, [p0, p0.clone().lerp(p1, 0.5).add(V(0, 0, 0.12)), p1], 0.014 + R() * 0.012, M.cable[i % 4], 10); }
@@ -1599,33 +1697,59 @@ class Riptor {
     this.strings = [];
     const vis = phys({ color: 0x6a1a16, transparent: true, opacity: 0.5, roughness: 0.03, clearcoat: 1, depthWrite: false });
     for (let i = 0; i < 9; i++) { const m = mesh(cyl(1, 0.55, 1, 6), vis, h); m.scale.set(0.004 + R() * 0.005, 1, 0.004 + R() * 0.005); m.castShadow = false; this.strings.push({ m, x: -0.16 + i * 0.04 + (R() - 0.5) * 0.02, z: 0.28 + R() * 0.48 }); }
-    // olhos fundos e negros, com um ponto de luz fraco lá dentro
-    for (const s of [-1, 1]) {
-      const d = V(s * 0.435, 0, 0.9).normalize(), e = new THREE.Group(); e.position.set(s * 0.165, 0.1, 0.3).addScaledVector(d, -0.026); e.rotation.y = Math.atan2(d.x, d.z); h.add(e);
-      mesh(sph(0.068, 24, 18), S.eye, e);
-      mesh(sph(0.0095, 10, 8), S.ember, e, s * 0.004, 0.002, 0.066);
-      mesh(sph(0.0055, 6, 5), M.glint, e, -s * 0.022, 0.026, 0.06);
-    }
+    // olhos molhados e injetados, íris em fenda que segue quem olha e pálpebras carregadas
+    const ro = rng(4177);
+    const esclera = canvasTex(512, 256, (g, w, h) => { // a frente da esfera fica em x = w/4
+      g.fillStyle = '#6a3424'; g.fillRect(0, 0, w, h);
+      const luz = g.createRadialGradient(w / 4, h / 2, 8, w / 4, h / 2, 120); luz.addColorStop(0, 'rgba(168,104,74,.85)'); luz.addColorStop(1, 'rgba(40,6,4,0)'); g.fillStyle = luz; g.fillRect(0, 0, w, h);
+      g.lineCap = 'round';
+      for (let i = 0; i < 46; i++) { // veias rebentadas, de fora para a íris
+        let a = i / 46 * 6.283 + ro() * 0.2, x = w / 4 + Math.cos(a) * 96, y = h / 2 + Math.sin(a) * 96, l = 2 + ro() * 2.4;
+        for (let k = 0; k < 9; k++) { const vai = Math.atan2(h / 2 - y, w / 4 - x) + (ro() - 0.5) * 1.5, nx = x + Math.cos(vai) * 7, ny = y + Math.sin(vai) * 7; g.strokeStyle = `rgba(${110 + ro() * 60 | 0},6,6,.8)`; g.lineWidth = l; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); x = nx; y = ny; l *= 0.84; }
+      }
+    });
+    const iris = canvasTex(256, 256, g => {
+      g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256); g.translate(128, 128);
+      const gr = g.createRadialGradient(0, 0, 6, 0, 0, 122); gr.addColorStop(0, '#ffd070'); gr.addColorStop(0.34, '#ff7a14'); gr.addColorStop(0.7, '#b81a04'); gr.addColorStop(1, '#2a0200');
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 122, 0, 6.283); g.fill();
+      for (let i = 0; i < 260; i++) { const a = ro() * 6.283, r0 = 16 + ro() * 50, r1 = r0 + 14 + ro() * 60; g.strokeStyle = ro() < 0.6 ? `rgba(30,0,0,${0.3 + ro() * 0.5})` : `rgba(255,190,90,${0.15 + ro() * 0.4})`; g.lineWidth = 0.6 + ro() * 2.6; g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); g.lineTo(Math.cos(a) * Math.min(r1, 116), Math.sin(a) * Math.min(r1, 116)); g.stroke(); }
+      g.strokeStyle = '#120000'; g.lineWidth = 16; g.beginPath(); g.arc(0, 0, 116, 0, 6.283); g.stroke();
+      g.fillStyle = '#000'; g.beginPath(); g.ellipse(0, 0, 17, 82, 0, 0, 6.283); g.fill();
+    });
+    const globo = phys({ map: esclera, roughness: 0.07, clearcoat: 1, clearcoatRoughness: 0.03, envMap: M._env, envMapIntensity: 0.8 });
+    this.irisMat = std({ map: iris, color: 0x9a8a80, emissive: 0xffffff, emissiveMap: iris, emissiveIntensity: 2, roughness: 0.06 });
+    const Ro = 0.074;
+    this.olhos = [-1, 1].map(s => {
+      const d = V(s * 0.435, 0, 0.9).normalize(), e = new THREE.Group(); e.position.set(s * 0.165, 0.1, 0.3).addScaledVector(d, -0.024); e.rotation.y = Math.atan2(d.x, d.z); h.add(e);
+      mesh(sph(Ro, 32, 24), globo, e);
+      const pivo = new THREE.Group(); e.add(pivo);
+      mesh(domeGeo(0.047, Ro * 1.01), this.irisMat, pivo, 0, 0, 0.0586).castShadow = false;
+      mesh(sph(0.0058, 8, 6), M.glint, e, -s * 0.02, 0.022, 0.07);
+      const palpebra = (r, de, ate, rx, rz) => { // meia casca de pele com o bordo em carne viva
+        const g = new THREE.Group(); g.rotation.set(rx, 0, rz); e.add(g);
+        mesh(new THREE.SphereGeometry(r, 30, 10, 0, Math.PI * 2, de, ate - de), S.hide, g);
+        const beira = de > 0 ? de : ate; mesh(tor(r * Math.sin(beira), 0.0062, 8, 40), S.gum, g, 0, r * Math.cos(beira), 0).rotation.x = Math.PI / 2;
+      };
+      palpebra(Ro * 1.13, 0, Math.PI * 0.29, 0.26, s * 0.42); // carregada para o meio: cara de ódio
+      palpebra(Ro * 1.1, Math.PI * 0.78, Math.PI, -0.28, s * 0.1);
+      return { s, e, pivo };
+    });
     // chapa aparafusada a tapar parte do olho esquerdo
     const plate = mesh(new THREE.SphereGeometry(0.135, 18, 8, 0, 6.283, 0, 0.82), S.metal, h, -0.185, 0.115, 0.265); plate.rotation.set(0.62, -0.5, 0.12); plate.scale.set(1.15, 1, 1.05);
     for (let i = 0; i < 4; i++) mesh(sph(0.012, 6, 5), M.blade, h, -0.2 + Math.sin(i * 1.7) * 0.085, 0.2 + Math.cos(i * 1.7) * 0.05, 0.345 - Math.abs(Math.cos(i * 1.7)) * 0.03);
     this.jawPist = [-1, 1].map(s => ({ s, o: mesh(cyl(0.034, 0.034, 1, 8), S.metal, h), i: mesh(cyl(0.019, 0.019, 1, 8), M.blade, h) }));
-    // orelhas compridas, rasgadas e desfiadas: sobem altas e dobram nas pontas
+    // orelhas de predador: curtas, rígidas, em ponta de lança e atiradas para trás; a esquerda partiu perto da ponta
     this.ears = [];
-    const inner = gfxDetail(std({ color: 0xb8736a, map: T.cloth, normalMap: M.n.cloth, roughness: 0.82 }), 0.7, 0.4); // interior pálido e sujo
+    const pele = texOrelha(5201, { base: '#8c3c34', manchas: ['40,4,4', '164,82,70', '96,14,12', '22,6,4', '130,108,92'], veia: 'rgba(34,0,6,.72)', extra: (g, w, h, r) => { for (let i = 0; i < 4; i++) pontosDeSutura(g, 40 + r() * 140, 180 + r() * 700, r() * 6.28, 5, 'rgba(188,170,150,.8)'); } });
+    const inner = gfxDetail(std({ map: pele, normalMap: normalFrom(pele, 2.4), color: 0xc8b4b0, roughness: 0.55, envMap: M._env, envMapIntensity: 0.22 }), 0.55, 0.35);
+    const EW = [0.2, 0.38, 0.45, 0.41, 0.33, 0.25, 0.17, 0.095, 0.012];
     for (const s of [-1, 1]) {
-      const base = new THREE.Group(); base.position.set(s * 0.22, 0.36, -0.14); base.rotation.set(-0.1, s * 0.3, -s * 0.4); h.add(base);
-      const chain = []; let q = base;
-      for (let i = 0; i < 8; i++) {
-        const j = new THREE.Group(); j.position.y = i ? 0.23 : 0; q.add(j); q = j; chain.push(j);
-        const EW = [0.21, 0.29, 0.36, 0.39, 0.37, 0.33, 0.27, 0.2, 0.1], wb = EW[i], wt = EW[i + 1], [gb, gf] = ripEar(wb, wt, 0.23, i, s, i === 7);
-        mesh(gb, S.hide, j).castShadow = i < 5; mesh(gf, inner, j).castShadow = false;
-        j.add(furOn(gb, (30 - i * 2) * D, { flow: [0, 1, 0], len: 0.09, wid: 0.045, lift: 0.28, seed: 40 + i + (s > 0 ? 20 : 0), skip: (q2, n) => n.z > -0.15 }));
-        if (i > 2 && R() < 0.6) { const st = mesh(earSeg(0.018 + R() * 0.02, 0.004, 0.14 + R() * 0.26, false), S.hide, j, (R() - 0.5) * wb, 0.18, 0.01); st.rotation.z = (R() - 0.5) * 0.9 + Math.PI * (R() < 0.3 ? 1 : 0); st.castShadow = false; }
-        if (i === 7) for (let k = 0; k < 7; k++) { const fr = mesh(earSeg(0.02, 0.003, 0.18 + R() * 0.3, false), S.hide, j, (k - 3) * 0.018, 0.19, 0.008); fr.rotation.z = (k - 3) * 0.16 + (R() - 0.5) * 0.25; fr.castShadow = false; }
-        if (i === 3) for (let k = 0; k < 3; k++) { const stp = mesh(box(0.014, 0.055, 0.012), M.blade, j, (k - 1) * 0.05, 0.1, cupZ(wb, (k - 1) * 0.05) - 0.012); stp.rotation.z = 0.5 - k * 0.45; }
-      }
-      this.ears.push({ s, chain });
+      const f = orelhaForma({ n: 8, seg: 0.2, W: EW, esp: 0.085, concha: 0.55, fundo: 0.3, s, franja: 0.12, cortes: s < 0 ? [[1, 0.54, 0.055, 0.62], [-1, 0.74, 0.04, 0.45]] : [[-1, 0.4, 0.05, 0.42], [1, 0.68, 0.035, 0.35]] });
+      const pelo = furOn(f.fora, 620 * D, { flow: [0, 1, -0.1], len: 0.082, wid: 0.04, lift: 0.3, seed: s > 0 ? 60 : 40, lenAt: q => q.y > f.L * 0.86 ? 2.1 : q.y < f.L * 0.2 ? 1.5 : 1, skip: (q, n) => n.z > 0.45 });
+      const o = orelhaMontar(h, f, [[f.fora, S.hide], [f.dentro, inner, false], [pelo.geometry, pelo.material, false]]);
+      o.base.position.set(s * 0.215, 0.33, -0.13); o.base.rotation.set(-0.42, s * 0.42, -s * 0.46);
+      for (let k = 0; k < 3; k++) { const u = (k - 1) * 0.34, v = 0.4, p = f.ponto(u, v, true); o.em(mesh(box(0.014, 0.06, 0.012), M.blade, null), p[0], p[1], p[2] + 0.008).rotation.z = 0.5 - k * 0.45; } // agrafos
+      this.ears.push({ s, chain: o.chain });
     }
     // pescoço: vértebras de couro com pelo, com um anel de aço a cada quatro
     const ng = lumpy(new THREE.CylinderGeometry(0.2, 0.215, 0.115, 20, 3), 0.012, 9), ringG = new THREE.CylinderGeometry(0.19, 0.19, 0.085, 18);
@@ -1776,10 +1900,18 @@ class Riptor {
     this.head.rotation.y += (yaw - this.head.rotation.y) * ease * 0.8; this.head.rotation.x += (pitch - this.head.rotation.x) * ease * 0.8; this.head.rotation.z += (roll - this.head.rotation.z) * ease * 0.4;
     this.sway = (this.sway || 0) * 0.93 + (this.head.rotation.y - prevY) * 1.4;
     for (const e of this.ears) e.chain.forEach((j, i) => {
-      const bend = [0.05, 0.06, 0.07, 0.1, 0.15, 0.24, 0.34, 0.36][i] * (e.s < 0 ? 1.18 : 1); // uma cai mais que a outra
-      j.rotation.x = -bend + Math.sin(t * 1.4 - i * 0.55 + e.s) * 0.025 * (1 + walk * 3 + this.rage * 6) - Math.abs(this.sway) * i * 0.03;
+      const bend = e.s < 0 && i === 6 ? -0.95 : [0.01, 0.015, 0.02, 0.035, 0.055, 0.08, 0.1, 0.12][i]; // a esquerda está partida e a ponta tomba para a frente
+      j.rotation.x = -bend + Math.sin(t * 1.4 - i * 0.55 + e.s) * 0.016 * (1 + walk * 3 + this.rage * 6) - Math.abs(this.sway) * i * 0.022;
       j.rotation.z = -e.s * 0.05 * (i < 4 ? 1 : 0.4) + Math.sin(t * 1.1 - i * 0.4) * 0.02 - this.sway * i * 0.07;
     });
+    if (this.olhos) {
+      this.irisMat.emissiveIntensity = 2 + this.rage * 2.6;
+      for (const o of this.olhos) {
+        let ry = Math.sin(t * 0.9 + o.s) * 0.07, rx = Math.sin(t * 1.3) * 0.05;
+        if (this.look) { const p = o.e.worldToLocal(this.look.clone()); ry = clamp(Math.atan2(p.x, Math.max(0.3, p.z)), -0.34, 0.34); rx = clamp(-Math.atan2(p.y, Math.max(0.3, Math.hypot(p.x, p.z))), -0.22, 0.22); }
+        o.pivo.rotation.y += (ry - o.pivo.rotation.y) * 0.22; o.pivo.rotation.x += (rx - o.pivo.rotation.x) * 0.22;
+      }
+    }
     for (const jp of this.jawPist) { const A = V(jp.s * 0.3, 0.06, -0.02), B = V(jp.s * 0.26, -0.03, 0.2).applyAxisAngle(V(1, 0, 0), this.jawG.rotation.x).add(this.jawG.position), M2 = A.clone().lerp(B, 0.55); span(jp.o, A, M2); span(jp.i, M2, B); }
     // dentes, mandíbula e fios de baba
     for (const s of this.strings) {
@@ -1936,13 +2068,13 @@ function bonMats() {
   const S = ripMats(), env = M._env;
   const steelT = canvasTex(512, 512, (g, w, h) => grime(g, w, h, '#878e98', [['rgba(14,18,24,.75)', 70, 8, 48], ['rgba(196,206,220,.55)', 60, 4, 22], ['rgba(40,52,70,.6)', 40, 10, 50]], 9000));
   const plush = T.bonFab, belly = T.bonBellyTex, paint = bonPaintTex();
-  const cloth = (map, k, grimeK, color = 0xffffff) => gfxDetail(std({ map, normalMap: normalFrom(map, k), color, roughness: 0.97, metalness: 0, envMap: env, envMapIntensity: 0.16 }), grimeK, 0.55);
+  const cloth = (map, k, grimeK, color = 0xffffff) => gfxDetail(std({ map, normalMap: normalFrom(map, k), color, roughness: 0.97, metalness: 0, envMap: env, envMapIntensity: 0.3 }), grimeK, 0.55);
   const steel = (color, rough, k) => gfxDetail(std({ map: steelT, normalMap: M.n.rust, color, roughness: rough, metalness: 0.86, envMap: env, envMapIntensity: k }), 0.5, 0.3, 0.1);
   const fur = S.fur.clone(); fur.emissive.set(0x02040a); fur.onBeforeCompile = S.fur.onBeforeCompile; fur.customProgramCacheKey = S.fur.customProgramCacheKey;
   const hide = cloth(plush, 2.0, 0.7), torn = hide.clone(); torn.side = THREE.DoubleSide; gfxDetail(torn, 0.7, 0.55);
   return (bonSet = {
     dense: S.dense, hide, torn, fur,
-    belly: cloth(belly, 1.6, 0.85), patch: cloth(belly, 1.8, 0.8, 0x8ea2c4), lining: cloth(belly, 1.4, 0.8, 0x4c587c),
+    belly: cloth(belly, 1.6, 0.85), patch: cloth(belly, 1.8, 0.8, 0x8ea2c4),
     paint: gfxDetail(std({ map: paint, normalMap: M.n.rust, roughness: 0.38, metalness: 0.4, envMap: env, envMapIntensity: 1.1 }), 0.5, 0.35, 0),
     steel: steel(0xc6ced9, 0.4, 1.15), dark: steel(0x5f6773, 0.46, 1.0), claw: S.claw,
     rubber: std({ color: 0x0b0c10, roughness: 0.55, envMap: env, envMapIntensity: 0.5 }),
@@ -1957,38 +2089,18 @@ function bonMats() {
     bow: std({ map: T.cloth, normalMap: M.n.cloth, color: 0x8a1212, roughness: 0.7, envMap: env, envMapIntensity: 0.25 }),
   });
 }
-const BON_PAL = { base: [0x2c4f8e, 0x24427a, 0x3a5f9e, 0x1f3968, 0x32558f], wet: 0x0f1628, dust: [0x5d6878, 0x485266] };
+const BON_PAL = { base: [0x6394ea, 0x4a7cc8, 0x80aaf0, 0x3a63ac, 0x6896d8], wet: 0x1c2b4e, dust: [0xc0cce0, 0x9aa8c2] };
 function bonFuzz(skin, count, o) { // pelúcia curta, azul
-  const m = furOn(skin, count, Object.assign({ len: 0.062, wid: 0.04, lift: 0.5, pal: BON_PAL }, o));
+  const m = furOn(skin, count, Object.assign({ len: 0.072, wid: 0.042, lift: 0.56, pal: BON_PAL }, o));
   m.material = bonMats().fur; return m;
 }
 function makeBonAssets() {
-  T.bonFab = bonTexture(91, '#2e4c82', { shade: '8,14,30', light: '140,170,220', blots: [[90, 22, 90, '8,14,32', 0.5], [60, 10, 46, '118,150,200', 0.22], [28, 12, 54, '18,28,24', 0.5]] });
+  T.bonFab = bonTexture(91, '#3e66ac', { shade: '8,14,30', light: '140,170,220', blots: [[90, 22, 90, '8,14,32', 0.5], [60, 10, 46, '118,150,200', 0.22], [28, 12, 54, '18,28,24', 0.5]] });
   T.bonBellyTex = bonTexture(133, '#a2a9ae', { shade: '40,46,54', light: '224,232,236', blots: [[70, 20, 80, '48,54,62', 0.42], [30, 10, 44, '226,232,236', 0.3], [30, 10, 40, '28,36,34', 0.45]] });
   M.bonFab = std({ map: T.bonFab, bumpMap: T.bonFab, bumpScale: 1.4, roughness: 1, metalness: 0 });
   M.bonTorn = std({ map: T.bonFab, color: 0xb4c6e6, roughness: 1, side: THREE.DoubleSide });
   M.bonCore = std({ color: 0x021018, emissive: 0x5ad2ff, emissiveIntensity: 2, roughness: 0.2 });
   M.bonStuff = std({ color: 0xb4b0a4, map: T.cloth, roughness: 1 });
-}
-function bonEar(w0, w1, len, i, s, tip) { // orelha larga em concha: costas, orla da frente e forro
-  const NU = 12, NV = 6, nz = (a, b) => Math.sin(a * 12.9 + b * 4.7) * Math.sin(a * 3.1 - b * 9.3);
-  return [0, 1, 2].map(side => {
-    const pos = [], uv = [], idx = [];
-    for (let b = 0; b <= NV; b++) {
-      const v = b / NV, gv = i + v;
-      const r = (tip ? w0 / 2 * Math.sqrt(Math.max(0.03, 1 - v * v * 0.97)) : THREE.MathUtils.lerp(w0, w1, v) / 2) * (side === 2 ? 0.66 : 1);
-      for (let a = 0; a <= NU; a++) {
-        const u = a / NU * 2 - 1, e = Math.abs(u);
-        const notch = s < 0 && u > 0 && gv > 3.9 && gv < 5.1 ? Math.max(0, 1 - Math.abs(gv - 4.5) * 1.8) * 0.55 : Math.max(0, nz(gv * 3.3, s + u)) * 0.06;
-        const rr = side === 2 ? r / 0.66 : r, cup = (u * r / rr) ** 2 * rr * 0.34;
-        const z = side === 0 ? cup - 0.036 * (1 - e ** 4) - 0.006 : cup + (side === 2 ? 0.007 : 0);
-        pos.push(u * r * (1 - notch * e * e), v * len * 1.04 - 0.004, z + nz(u * 1.1 + s, gv * 2.1) * 0.004);
-        uv.push(a / NU * 0.6 + (s > 0 ? 0.35 : 0), gv * 0.2);
-      }
-    }
-    for (let b = 0; b < NV; b++) for (let a = 0; a < NU; a++) { const q = b * (NU + 1) + a, t = q + NU + 1; if (side) idx.push(q, q + 1, t, q + 1, t + 1, t); else idx.push(q, t, q + 1, q + 1, t, t + 1); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
-  });
 }
 class Bon extends Riptor {
   constructor(scene) {
@@ -2055,23 +2167,27 @@ class Bon extends Riptor {
     mesh(jg, B.hide, jaw); jaw.add(bonFuzz(jg, 240 * D, { flow: [0, -1, 0.2], len: 0.045, wid: 0.03, seed: 131, axis: p => V(0, 0, clamp(p.z, 0, 0.25)), skip: (p, n) => n.y > 0.3 }));
     mesh(blGeo('bnLipL', 4), B.rubber, jaw); mesh(blGeo('bnTeethL', 5), B.enamel, jaw);
     mesh(blGeo('bnJawIn', 3), B.inner, jaw); mesh(blGeo('bnJawB', 3), B.steel, jaw);
-    // orelhas largas, com vareta de aço atrás; uma tem uma dentada
+    // orelhas largas e grossas, de pelúcia, com vareta de aço atrás; uma tem uma dentada
     this.ears = [];
     const W = [0.19, 0.27, 0.37, 0.43, 0.45, 0.42, 0.36, 0.27, 0.15], SL = 0.2;
+    const pano = texOrelha(5301, { base: '#6c7096', manchas: ['14,18,40', '150,156,190', '46,54,92', '30,42,30', '70,20,24'], extra: (g, w, h, r) => {
+      g.lineWidth = 1; for (let y = 0; y < h; y += 5) { g.strokeStyle = y % 10 ? 'rgba(10,12,28,.3)' : 'rgba(210,214,240,.1)'; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + (r() - 0.5) * 3); g.stroke(); }
+      pontosDeSutura(g, w / 2, h * 0.9, -1.55, 34, 'rgba(12,12,18,.95)', 19);
+    } });
+    const forro = gfxDetail(std({ map: pano, normalMap: normalFrom(pano, 1.8), color: 0xb4bad6, roughness: 0.94, envMap: M._env, envMapIntensity: 0.16 }), 0.7, 0.5);
     for (const s of [-1, 1]) {
-      const base = new THREE.Group(); base.position.set(s * 0.23, 0.43, -0.1); base.rotation.set(-0.08, s * 0.2, -s * 0.25); h.add(base);
-      const chain = []; let q = base;
+      const f = orelhaForma({ n: 8, seg: SL, W, esp: 0.08, concha: 0.34, fundo: 0.2, s, franja: 0.05, cortes: s < 0 ? [[1, 0.56, 0.07, 0.55]] : [] });
+      const pelo = bonFuzz(f.fora, 620 * D, { flow: [0, 1, 0], seed: s > 0 ? 160 : 140, skip: (q, n) => n.z > 0.45 });
+      const o = orelhaMontar(h, f, [[f.fora, B.hide], [f.dentro, forro, false], [pelo.geometry, pelo.material, false]]);
+      o.base.position.set(s * 0.23, 0.43, -0.1); o.base.rotation.set(-0.08, s * 0.2, -s * 0.25);
       for (let i = 0; i < 8; i++) {
-        const j = new THREE.Group(); j.position.y = i ? SL : 0; q.add(j); q = j; chain.push(j);
-        const [gb, gr, gf] = bonEar(W[i], W[i + 1], SL, i, s, i === 7);
-        mesh(gb, B.hide, j).castShadow = i < 5; mesh(gr, B.hide, j).castShadow = false; mesh(gf, B.lining, j).castShadow = false;
-        j.add(bonFuzz(gb, (28 - i * 2) * D, { flow: [0, 1, 0], seed: 140 + i + (s > 0 ? 20 : 0), skip: (q2, n) => n.z > -0.15 }));
-        mesh(cyl(0.012, 0.012, SL * 1.02, 6), B.steel, j, 0, SL / 2, -0.05);
-        if (i % 3 === 1) { mesh(box(0.1, 0.024, 0.02), B.dark, j, 0, SL * 0.35, -0.05); for (const e of [-1, 1]) mesh(sph(0.009, 6, 5), B.steel, j, e * 0.04, SL * 0.35, -0.062); }
-        if (i < 7) for (const e of [-1, 1]) { const x = e * W[i] * 0.34; mesh(box(0.004, 0.032, 0.004), B.thread, j, x, SL * 0.5, W[i] * 0.04 + 0.012).rotation.z = e * 0.7; }
-        if (i === 0) mesh(tor(0.098, 0.022, 8, 22), B.steel, j, 0, 0.015, -0.006).rotation.x = Math.PI / 2;
+        const meio = f.ponto(0, (i + 0.5) / 8, false);
+        o.em(mesh(cyl(0.012, 0.012, SL * 1.04, 6), B.steel, null), 0, (i + 0.5) * SL, meio[2] - 0.01);
+        if (i % 3 === 1) { const c = f.ponto(0, (i + 0.35) / 8, false); o.em(mesh(box(0.1, 0.024, 0.02), B.dark, null), 0, c[1], c[2] - 0.016); for (const e of [-1, 1]) o.em(mesh(sph(0.009, 6, 5), B.steel, null), e * 0.04, c[1], c[2] - 0.03); }
+        if (i < 7) for (const e of [-1, 1]) { const p = f.ponto(e * 0.76, (i + 0.5) / 8, true); o.em(mesh(box(0.004, 0.032, 0.004), B.thread, null), p[0], p[1], p[2] + 0.004).rotation.z = e * 0.7; }
       }
-      this.ears.push({ s, chain });
+      mesh(tor(0.098, 0.022, 8, 22), B.steel, o.chain[0], 0, 0.015, -0.006).rotation.x = Math.PI / 2;
+      this.ears.push({ s, chain: o.chain });
     }
     // pescoço: vértebras de aço com um anel de pelúcia de três em três
     const vg = blGeo('bnVert', 5), ng = lumpy(new THREE.CylinderGeometry(0.14, 0.15, 0.115, 18, 3, true), 0.01, 9);
@@ -5167,7 +5283,7 @@ function makeParts(parent, origin, n, side) {
   for (let i = 0; i < 2; i++) add(kit(['rpUpper', 'rpUpperB'], [S.hide, S.metal]), 0.28);
   { const g = kit(['rpHead', 'rpHeadB', 'rpGumU'], [S.hide, S.metal, S.gum]), inn = g.userData.in;
     const eg = new THREE.Mesh(new THREE.SphereGeometry(0.066, 16, 12), S.eye); eg.position.set(0.155, 0.1, 0.28); inn.add(eg); const dot = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), S.ember); dot.position.set(0.182, 0.1, 0.335); inn.add(dot);
-    for (const s of [-1, 1]) { const e = new THREE.Mesh(ripEar(0.25, 0.14, 0.9, 1, s, true)[0], S.hide); e.position.set(s * 0.2, 0.3, -0.12); e.rotation.set(-1.2, 0, s * 0.3); inn.add(e); }
+    for (const s of [-1, 1]) { const o = orelhaForma({ n: 8, seg: 0.13, W: [0.2, 0.34, 0.4, 0.37, 0.3, 0.23, 0.16, 0.09, 0.012], esp: 0.07, concha: 0.55, fundo: 0.3, s, franja: 0.14 }), e = new THREE.Group(); e.add(new THREE.Mesh(o.fora, S.hide), new THREE.Mesh(o.dentro, S.cav)); e.position.set(s * 0.2, 0.3, -0.12); e.rotation.set(-1.2, 0, s * 0.3); inn.add(e); }
     add(g, 0.4); }
   add(kit(['rpJaw', 'rpGumL'], [S.hide, S.gum]), 0.2);
   add(kit(['rpTorso', 'rpTorsoB', 'rpCav'], [S.hide, S.metal, S.cav], -0.8), 0.75);
@@ -6972,7 +7088,12 @@ let _c4ShellM = null, _c4TongueM = null;
 function c4ShellMat() {
   return _c4ShellM || (_c4ShellM = new THREE.ShaderMaterial({ uniforms: C4FU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide,
     vertexShader: `uniform float t; uniform float k; varying vec3 vW; varying vec3 vO; varying float vU; ${C4_NOISE}
-void main(){ vec4 w = modelMatrix*vec4(position,1.); vec3 n = normalize(mat3(modelMatrix)*normal); vO = position*vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));
+#include <skinning_pars_vertex>
+void main(){ vec3 transformed = position; vec3 objectNormal = normal;
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <skinning_vertex>
+  vec4 w = modelMatrix*vec4(transformed,1.); vec3 n = normalize(mat3(modelMatrix)*objectNormal); vO = position*vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));
   float q = fn3(w.xyz*2.6 - vec3(0.,t*4.2,0.)); float up = max(0., n.y+.45);
   w.xyz += n*(.035+.1*q) + vec3((q-.5)*.18, q*q*q*(.5+1.1*k)*up, 0.); vW = w.xyz; vU = q; gl_Position = projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `uniform float t; uniform float k; varying vec3 vW; varying vec3 vO; varying float vU; ${C4_NOISE}
@@ -6996,7 +7117,7 @@ function c4BuildShells() {
   const s = V();
   for (const root of [hollow.root, hollow.legRoot]) root.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.material || o.material.transparent) return; const g = o.geometry; if (!g.attributes.normal) return; if (!g.boundingSphere) g.computeBoundingSphere(); o.getWorldScale(s); const rad = g.boundingSphere.radius * Math.max(s.x, s.y, s.z); if (rad > 0.28 && rad < 6) list.push([o, rad]); });
   list.sort((a, b) => b[1] - a[1]); const pick = list.slice(0, 80);
-  for (const [o] of pick) { const sh = new THREE.Mesh(o.geometry, c4ShellMat()); sh.userData._shell = 1; sh.renderOrder = 3; sh.raycast = () => { }; o.add(sh); C4.shells.push(sh); }
+  for (const [o] of pick) { const sh = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, c4ShellMat()) : new THREE.Mesh(o.geometry, c4ShellMat()); if (o.isSkinnedMesh) { sh.bind(o.skeleton, o.bindMatrix); sh.frustumCulled = false; } sh.userData._shell = 1; sh.renderOrder = 3; sh.raycast = () => { }; o.add(sh); C4.shells.push(sh); }
   // línguas presas à superfície das peças mais altas do tronco, ombros e cabeça
   const p = V(), hi = pick.filter(([o]) => o.getWorldPosition(p).y - hollow.pos.y > 5).slice(0, 40); C4.tongues = []; const geo = new THREE.PlaneGeometry(1, 1);
   for (let i = 0; i < 12 && hi.length; i++) { const [o, rad] = hi[(i * 7) % hi.length]; const tm = new THREE.Mesh(geo, c4TongueMat()); tm.frustumCulled = false; tm.renderOrder = 4; scene.add(tm); C4.tongues.push({ m: tm, o, r: Math.min(rad, 1.3), ox: (R() - 0.5) * 0.7, oz: (R() - 0.5) * 0.7, s: 0.7 + R() * 0.6 }); }
