@@ -35,6 +35,8 @@ button[aria-pressed=true]{border-color:var(--yellow);color:var(--yellow)}
 #goal.novo #goalT{animation:goalNovo 1.8s ease-out}
 @keyframes goalNovo{0%,35%{color:var(--yellow)}100%{color:var(--fg)}}
 @media (max-width:760px){#goal{top:calc(56px + env(safe-area-inset-top,0px));max-width:calc(100vw - 24px)}#obj{top:calc(12px + env(safe-area-inset-top,0px))}}
+/* em ecrãs baixos o painel do puzzle do elevador chega ao topo: ele já diz o que fazer */
+@media (max-height:520px){body:has(#gate:not([hidden]),#boil:not([hidden]),#bpz:not([hidden])) #goal{visibility:hidden}}
 #arrow{display:inline-block;color:var(--tube);font-size:1.1rem;transform-origin:50% 55%}
 #meters{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(280px,60vw);display:grid;gap:7px;text-shadow:0 1px 3px #000}
 .m{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;color:var(--dim)}
@@ -3463,7 +3465,7 @@ function puzzleTick(dt) {
 }
 
 /* ---------- ELEVADOR: a descida, o ataque e a queda ---------- */
-const SHAFT = V(-300, 0, 0), HW = 3.7;
+const SHAFT = V(-300, 0, 0), HW = 4.5;
 let shaft = null;
 function makeShaft() {
   const g = new THREE.Group(); g.position.copy(SHAFT); scene.add(g);
@@ -3479,14 +3481,14 @@ function makeShaft() {
     rings.push({ r, base: i * 4 });
   }
   const floor = new THREE.Group(); g.add(floor);
-  mesh(box(5.6, 0.16, 5.6), M.dark, floor, 0, -0.08, 0);
-  for (let i = -6; i <= 6; i++) mesh(box(0.07, 0.04, 5.4), M.rust, floor, i * 0.42, 0.02, 0);
+  mesh(box(7.2, 0.16, 7.2), M.dark, floor, 0, -0.08, 0);
+  for (let i = -8; i <= 8; i++) mesh(box(0.07, 0.04, 7), M.rust, floor, i * 0.42, 0.02, 0);
   for (const s of [-1, 1]) {
-    for (let k = -3; k <= 3; k++) { mesh(box(0.08, 1.1, 0.08), M.rust, floor, k * 0.92, 0.55, s * 2.75); mesh(box(0.08, 1.1, 0.08), M.rust, floor, s * 2.75, 0.55, k * 0.92); }
-    mesh(box(5.6, 0.09, 0.09), M.dirty, floor, 0, 1.1, s * 2.75); mesh(box(0.09, 0.09, 5.6), M.dirty, floor, s * 2.75, 1.1, 0);
-    for (const q of [-1, 1]) mesh(box(0.18, 3.4, 0.18), M.dark, floor, s * 2.75, 1.7, q * 2.75);
+    for (let k = -3; k <= 3; k++) { mesh(box(0.08, 1.1, 0.08), M.rust, floor, k * 1.18, 0.55, s * 3.55); mesh(box(0.08, 1.1, 0.08), M.rust, floor, s * 3.55, 0.55, k * 1.18); }
+    mesh(box(7.2, 0.09, 0.09), M.dirty, floor, 0, 1.1, s * 3.55); mesh(box(0.09, 0.09, 7.2), M.dirty, floor, s * 3.55, 1.1, 0);
+    for (const q of [-1, 1]) mesh(box(0.18, 3.4, 0.18), M.dark, floor, s * 3.55, 1.7, q * 3.55);
   }
-  mesh(box(0.4, 0.7, 0.2), M.locker, floor, 1.9, 1.1, -2.65); mesh(sph(0.06), M.eye, floor, 1.9, 1.3, -2.53);
+  mesh(box(0.4, 0.7, 0.2), M.locker, floor, 2.4, 1.1, -3.45); mesh(sph(0.06), M.eye, floor, 2.4, 1.3, -3.33);
   const lamp = new THREE.PointLight(0xffdcae, 0, 18, 1.6); lamp.position.set(-1.5, 3.4, 1.8); g.add(lamp);
   const spark = new THREE.PointLight(0xff8a20, 0, 16, 1.5); spark.position.set(0, 2, 0); g.add(spark);
   return { g, rings, floor, lamp, spark };
@@ -3559,7 +3561,7 @@ function elevatorScene(dt) {
     lookAt(target, falling ? 0.5 : t > 9 ? 0.09 : 0.01);
   }
   if (falling && !down) {
-    for (let i = 0; i < 4; i++) { const s = Math.random() < 0.5 ? -1 : 1; if (Math.random() < 0.8) { if (Math.random() < 0.5) spray(s * 2.85, Math.random() * 1.2, (Math.random() - 0.5) * 5.4, 9, 6); else spray((Math.random() - 0.5) * 5.4, Math.random() * 1.2, s * 2.85, 9, 6); } }
+    for (let i = 0; i < 4; i++) { const s = Math.random() < 0.5 ? -1 : 1; if (Math.random() < 0.8) { if (Math.random() < 0.5) spray(s * 3.65, Math.random() * 1.2, (Math.random() - 0.5) * 7, 9, 6); else spray((Math.random() - 0.5) * 7, Math.random() * 1.2, s * 3.65, 9, 6); } }
     if (Math.random() < dt * 9) Snd.clank(null, 0.5, 120 + Math.random() * 400);
     post.uniforms.flash.value = Math.random() < 0.1 ? 0.07 : 0;
   }
@@ -3567,9 +3569,9 @@ function elevatorScene(dt) {
   if (once(q, 3.8)) { Snd.groan(null); Snd.tick(null, 0.8); }
   if (once(q, 4.9)) { Snd.tick(null, 0.9); Snd.tick(null, 0.9, false, 0.5); Snd.clank(null, 1, 90, false, 1.2); }
   if (once(q, 7.4)) { Snd.roar(null, 1); G.shake = 0.3; }
-  if (once(q, 9)) { Snd.scream(null, 2, 0.9); Snd.slam(null, 0.8); spray(2.8, 1.4, 0, 90); }
-  if (once(q, 10.8)) { Snd.slam(null, 1); Snd.clank(null, 1, 210); spray(-2.8, 1.1, 1, 110); gore.splat(3, 0.8); }
-  if (once(q, 12.3)) { Snd.clank(null, 1.2, 340); Snd.slam(null, 1); caption('[o cabo rebenta]'); for (let i = 0; i < 4; i++) spray(i < 2 ? 2.8 : -2.8, 0.3, i % 2 ? 2.8 : -2.8, 60, 5); }
+  if (once(q, 9)) { Snd.scream(null, 2, 0.9); Snd.slam(null, 0.8); spray(3.6, 1.4, 0, 90); }
+  if (once(q, 10.8)) { Snd.slam(null, 1); Snd.clank(null, 1, 210); spray(-3.6, 1.1, 1, 110); gore.splat(3, 0.8); }
+  if (once(q, 12.3)) { Snd.clank(null, 1.2, 340); Snd.slam(null, 1); caption('[o cabo rebenta]'); for (let i = 0; i < 4; i++) spray(i < 2 ? 3.6 : -3.6, 0.3, i % 2 ? 3.6 : -3.6, 60, 5); }
   if (once(q, 12.7)) Snd.scream(null, 3.2, 1);
   if (once(q, 16.2)) { // bate no fundo: tudo escuro
     Snd.slam(null, 1.4); Snd.slam(null, 1); Snd.crunch(1.2); beast.setVisible(false); $('blood').getContext('2d').clearRect(0, 0, innerWidth, innerHeight); caption(''); $('cap').textContent = '';
@@ -4051,25 +4053,26 @@ function gatePress(k) {
   if (!Gt.on || !Gt.g || Gt.drop < 1) return;
   if (k === Gt.seq[Gt.idx]) {
     Gt.idx++; Snd.tick(null, 0.3); Snd.clank(exit.p, 0.25, 360 + Gt.idx * 60);
-    if (Gt.idx >= Gt.seq.length) { Gt.integ = Math.min(100, Gt.integ + 24); Gt.flash = 1; Gt.rounds++; Snd.clank(exit.p, 0.9, 140); sparkBits.burst(V(exit.p.x + Gt.n.x * 2.4, 1.6, exit.p.z + Gt.n.z * 2.4), 26, 2.5, 2.4, 0.8); gateNewSeq(); }
+    if (Gt.idx >= Gt.seq.length) { Gt.integ = Math.min(100, Gt.integ + 24); Gt.flash = 1; Gt.rounds++; Snd.clank(exit.p, 0.9, 140); sparkBits.burst(V(exit.p.x + Gt.n.x * (EL - 0.05), 1.6, exit.p.z + Gt.n.z * (EL - 0.05)), 26, 2.5, 2.4, 0.8); gateNewSeq(); }
     else gateDraw();
   } else { Gt.integ = Math.max(0, Gt.integ - 6); Gt.idx = 0; Gt.bad = 0; gateDraw(); Snd.clank(exit.p, 0.4, 90); G.shake = Math.max(G.shake, 0.12); }
 }
+const EL = 3.2; // meia largura da plataforma do elevador (a célula do labirinto tem 3,6 de meio vão)
 function gateBars() {
   const g = new THREE.Group(); g.position.copy(exit.p); world.add(g);
   const h = 3.4;
   if (HOS()) { // portas corta-fogo de aço que descem à volta da válvula / do quadro
     for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const s = new THREE.Group(); s.position.set(nx * 2.45, 0, nz * 2.45); s.rotation.y = Math.atan2(nx, nz) + Math.PI / 2; g.add(s);
-      s.add(scissorGate(4.7, 3.7, M.steel));
+      const s = new THREE.Group(); s.position.set(nx * EL, 0, nz * EL); s.rotation.y = Math.atan2(nx, nz); g.add(s);
+      s.add(scissorGate(EL * 2 - 0.2, 3.7, M.steel));
     }
     return g;
   }
   for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    const s = new THREE.Group(); s.position.set(nx * 2.45, 0, nz * 2.45); s.rotation.y = Math.atan2(nx, nz) + Math.PI / 2; g.add(s);
-    for (let i = 0; i < 6; i++) { const y = 0.45 + i * 0.62; mesh(cyl(0.085, 0.085, 4.7, 10), M.steel, s, 0, y, 0).rotation.z = Math.PI / 2; }
-    for (let i = 0; i < 6; i++) mesh(cyl(0.06, 0.06, h + 0.4, 8), M.dark, s, -2.1 + i * 0.84, h / 2 + 0.2, 0.04);
-    mesh(box(4.8, 0.2, 0.3), M.rust, s, 0, h + 0.4, 0);
+    const s = new THREE.Group(); s.position.set(nx * EL, 0, nz * EL); s.rotation.y = Math.atan2(nx, nz); g.add(s);
+    for (let i = 0; i < 6; i++) { const y = 0.45 + i * 0.62; mesh(cyl(0.085, 0.085, EL * 2 - 0.2, 10), M.steel, s, 0, y, 0).rotation.z = Math.PI / 2; }
+    for (let i = 0; i < 8; i++) mesh(cyl(0.06, 0.06, h + 0.4, 8), M.dark, s, (i / 7 - 0.5) * (EL * 2 - 0.5), h / 2 + 0.2, 0.04);
+    mesh(box(EL * 2, 0.2, 0.3), M.rust, s, 0, h + 0.4, 0);
   }
   return g;
 }
@@ -4078,14 +4081,14 @@ function gateStart() {
   Gt.on = true; Gt.drop = 0; Gt.integ = 100; Gt.arrived = false; Gt.cd = 2.6; Gt.wind = 0; Gt.rounds = 0; Gt.flash = 0; Gt.broke = false; Gt.won = false;
   Gt.g = gateBars(); Gt.g.position.y = 9;
   // põe-te dentro da plataforma
-  P.pos.x = clamp(P.pos.x, exit.p.x - 1.8, exit.p.x + 1.8); P.pos.z = clamp(P.pos.z, exit.p.z - 1.8, exit.p.z + 1.8);
+  P.pos.x = clamp(P.pos.x, exit.p.x - 2.5, exit.p.x + 2.5); P.pos.z = clamp(P.pos.z, exit.p.z - 2.5, exit.p.z + 2.5);
   Snd.clank(exit.p, 1, 70); Snd.roar(null, 0.2);
   // por onde ele chega: a célula vizinha aberta
   const ec = [N - 1, N - 1], nb = neighbours(...ec);
   let path = pathTo(cellOf(beast.pos), ec), via = path.length > 1 ? path[path.length - 2] : cellOf(beast.pos);
   if (cellOf(beast.pos).join() === ec.join() || !nb.some(c => c.join() === via.join())) via = nb[0] || [N - 2, N - 1];
   const vc = center(...via); Gt.via = via; Gt.n.set(Math.sign(vc.x - exit.p.x), 0, Math.sign(vc.z - exit.p.z)); if (!Gt.n.x && !Gt.n.z) Gt.n.set(-1, 0, 0);
-  Gt.stand.copy(exit.p).addScaledVector(Gt.n, 5.4);
+  Gt.stand.copy(exit.p).addScaledVector(Gt.n, EL + 2.95);
   if (beast.pos.distanceTo(exit.p) > 26) { const far = farCell(ec, 3, 4), q = center(...far); beast.place(q.x, q.z, 0); }
   if (G.hidden) leaveLocker();
   beast.clamp = clampCorridor; AI.state = 'gate'; AI.path = pathTo(cellOf(beast.pos), via); AI.t = 999;
@@ -4118,8 +4121,8 @@ function gateBeastTick(dt) { // o Hollowhop em frente à grade
   // ciclo de pancada
   Gt.cd -= dt;
   const a = beast.arms[Gt.hitArm], sd = Gt.hitArm ? -1 : 1;
-  const pt = V().copy(exit.p).addScaledVector(Gt.n, 2.52).addScaledVector(side, sd * (0.9 + Math.random() * 0.2)).add(V(0, 2.2, 0));
-  const back = V().copy(exit.p).addScaledVector(Gt.n, 6.2).addScaledVector(side, sd * 1.6).add(V(0, 6.4, 0));
+  const pt = V().copy(exit.p).addScaledVector(Gt.n, EL + 0.07).addScaledVector(side, sd * (0.9 + Math.random() * 0.2)).add(V(0, 2.2, 0));
+  const back = V().copy(exit.p).addScaledVector(Gt.n, EL + 3.75).addScaledVector(side, sd * 1.6).add(V(0, 6.4, 0));
   if (Gt.cd < 0.7 && Gt.cd > 0) { Gt.wind = 1; a.spearGoal = 0.2; a.override = back; a.fastHit = false; }
   if (Gt.cd <= 0 && Gt.wind) {
     Gt.wind = 0; a.fastHit = true; a.override = pt; a.spearGoal = 0.6;
@@ -4136,18 +4139,18 @@ function gateBeastTick(dt) { // o Hollowhop em frente à grade
 function gateTick(dt) { // grade a descer, jogador preso, integridade
   if (!Gt.on) return;
   if (Gt.drop < 1) { Gt.drop = Math.min(1, Gt.drop + dt / 1.3); Gt.g.position.y = 9 * (1 - Gt.drop * Gt.drop); if (Gt.drop >= 1) { Snd.slam(exit.p, 1); Snd.clank(exit.p, 1, 60); G.shake = 0.3; } }
-  P.pos.x = clamp(P.pos.x, exit.p.x - 1.85, exit.p.x + 1.85); P.pos.z = clamp(P.pos.z, exit.p.z - 1.85, exit.p.z + 1.85);
+  P.pos.x = clamp(P.pos.x, exit.p.x - 2.6, exit.p.x + 2.6); P.pos.z = clamp(P.pos.z, exit.p.z - 2.6, exit.p.z + 2.6);
   if (CH === 1 && Gt.drop >= 1) boilTick(dt); else if (CH === 2 && Gt.drop >= 1) bonPzTick(dt);
   Gt.flash = Math.max(0, Gt.flash - dt * 3); Gt.bend = Math.max(0, (Gt.bend || 0) - dt * 4);
-  if (Gt.g) Gt.g.children.forEach((s, i) => { s.position.y = Gt.bend && Math.abs(s.position.x * Gt.n.x + s.position.z * Gt.n.z - 2.45) < 0.1 ? (Math.random() - 0.5) * 0.06 : 0; });
+  if (Gt.g) Gt.g.children.forEach((s, i) => { s.position.y = Gt.bend && Math.abs(s.position.x * Gt.n.x + s.position.z * Gt.n.z - EL) < 0.1 ? (Math.random() - 0.5) * 0.06 : 0; });
   if (CH === 1) $('bInt').style.width = clamp(Gt.integ, 0, 100) + '%'; else if (CH === 2) bonPzBar();
   $('gI').style.width = clamp(Gt.integ, 0, 100) + '%'; $('gI').style.background = Gt.integ < 35 ? '#d03020' : Gt.integ < 65 ? '#d8a31a' : '#7ab0c0';
   if (Gt.integ < 35 && Math.floor(G.t * 3) !== Math.floor((G.t - dt) * 3)) Snd.clank(exit.p, 0.3, 120 + Math.random() * 60);
   if (Gt.integ <= 0 && !Gt.broke) { // a grade cede
     Gt.broke = true; Snd.crunch(1); Snd.clank(exit.p, 1, 50); Snd.scream(beast.headWorld(headPos), 2, 1);
-    sparkBits.burst(V(exit.p.x + Gt.n.x * 2.4, 1.8, exit.p.z + Gt.n.z * 2.4), 90, 5, 4, 1.2); rockBits.burst(V(exit.p.x + Gt.n.x * 2.4, 1, exit.p.z + Gt.n.z * 2.4), 40, 5, 4, 1);
+    sparkBits.burst(V(exit.p.x + Gt.n.x * (EL - 0.05), 1.8, exit.p.z + Gt.n.z * (EL - 0.05)), 90, 5, 4, 1.2); rockBits.burst(V(exit.p.x + Gt.n.x * (EL - 0.05), 1, exit.p.z + Gt.n.z * (EL - 0.05)), 40, 5, 4, 1);
     gateClear(false); say(HOS() ? 'A porta cedeu!' : 'A grade cedeu!', 3);
-    const p = V().copy(exit.p).addScaledVector(Gt.n, 3.6); beast.place(p.x, p.z, Math.atan2(-Gt.n.x, -Gt.n.z)); AI.state = 'caca'; AI.lost = 0; AI.t = 20;
+    const p = V().copy(exit.p).addScaledVector(Gt.n, EL + 1.15); beast.place(p.x, p.z, Math.atan2(-Gt.n.x, -Gt.n.z)); AI.state = 'caca'; AI.lost = 0; AI.t = 20;
     startKill();
   }
 }
@@ -5520,26 +5523,26 @@ function buildHospital() {
   buildPanels(all, used, from, picked);
   // elevador de serviço
   const pe = center(N - 1, N - 1), eg = new THREE.Group(); eg.position.copy(pe); world.add(eg);
-  mesh(box(4.6, 0.15, 4.6), M.dark, eg, 0, 0.08, 0);
-  for (const sx of [-2.2, 2.2]) for (const sz of [-2.2, 2.2]) mesh(box(0.22, WALL_H - 0.5, 0.22), M.rust, eg, sx, (WALL_H - 0.5) / 2, sz);
-  for (const s of [-2.2, 2.2]) { mesh(box(4.6, 0.25, 0.25), M.rust, eg, 0, WALL_H - 0.6, s); mesh(box(0.25, 0.25, 4.6), M.rust, eg, s, WALL_H - 0.6, 0); }
-  for (let k = 0; k < 6; k++) mesh(box(0.6, 0.15, 0.02), k % 2 ? M.black : new THREE.MeshStandardMaterial({ color: 0xe2bd3f, roughness: 0.6 }), eg, -1.8 + k * 0.72, 0.17, 2.3).rotation.z = 0.5;
+  mesh(box(EL * 2, 0.15, EL * 2), M.dark, eg, 0, 0.08, 0);
+  for (const sx of [0.1 - EL, EL - 0.1]) for (const sz of [0.1 - EL, EL - 0.1]) mesh(box(0.22, WALL_H - 0.5, 0.22), M.rust, eg, sx, (WALL_H - 0.5) / 2, sz);
+  for (const s of [0.1 - EL, EL - 0.1]) { mesh(box(EL * 2, 0.25, 0.25), M.rust, eg, 0, WALL_H - 0.6, s); mesh(box(0.25, 0.25, EL * 2), M.rust, eg, s, WALL_H - 0.6, 0); }
+  for (let k = 0; k < 8; k++) mesh(box(0.6, 0.15, 0.02), k % 2 ? M.black : new THREE.MeshStandardMaterial({ color: 0xe2bd3f, roughness: 0.6 }), eg, -2.52 + k * 0.72, 0.17, EL - 0.05).rotation.z = 0.5;
   const elamp = std({ color: 0x200000, emissive: 0xff1800, emissiveIntensity: 2 }); mesh(sph(0.3), elamp, eg, 0, WALL_H - 0.9, 0);
   exit = { p: pe, lamp: elamp, on: false, g: eg };
   // casa das caldeiras: a válvula mestra, o manómetro e os tubos de vapor (o final deste capítulo)
   if (W) { // quadro de energia: caixa de disjuntores com luzes
-    const pnl = new THREE.Group(); pnl.position.set(-2.05, 1.5, -1.0); pnl.rotation.y = Math.PI / 2; eg.add(pnl); mesh(box(1.3, 1.8, 0.35), M.wMetal, pnl, 0, 0, 0); mesh(box(1.1, 1.5, 0.04), M.dark, pnl, 0, 0, 0.19);
+    const pnl = new THREE.Group(); pnl.position.set(-2.95, 1.5, -1.0); pnl.rotation.y = Math.PI / 2; eg.add(pnl); mesh(box(1.3, 1.8, 0.35), M.wMetal, pnl, 0, 0, 0); mesh(box(1.1, 1.5, 0.04), M.dark, pnl, 0, 0, 0.19);
     for (let k = 0; k < 6; k++) { mesh(box(0.1, 0.3, 0.06), M.black, pnl, -0.4 + (k % 3) * 0.4, 0.4 - Math.floor(k / 3) * 0.55, 0.23); mesh(sph(0.04, 6, 5), std({ color: 0, emissive: [0xff2a1a, 0xffb030, 0x44ff88][k % 3], emissiveIntensity: 2 }), pnl, -0.4 + (k % 3) * 0.4, 0.68 - Math.floor(k / 3) * 0.55, 0.23); }
     for (let k = 0; k < 5; k++) tube(pnl, [V(-0.5 + k * 0.25, -0.9, 0.1), V(-0.5 + k * 0.25, -1.2, 0.3), V(-0.5 + k * 0.28, -1.5, 0.5)], 0.02, M.cable[k % 4], 8);
-    mesh(cyl(0.22, 0.22, WALL_H - 0.7, 12), M.wMetal, eg, -1.7, (WALL_H - 0.7) / 2, -2.0); mesh(cyl(0.22, 0.22, WALL_H - 0.7, 12), M.wMetal, eg, 1.7, (WALL_H - 0.7) / 2, -2.0);
+    mesh(cyl(0.22, 0.22, WALL_H - 0.7, 12), M.wMetal, eg, -2.5, (WALL_H - 0.7) / 2, -2.85); mesh(cyl(0.22, 0.22, WALL_H - 0.7, 12), M.wMetal, eg, 2.5, (WALL_H - 0.7) / 2, -2.85);
   } else {
-  const vg = new THREE.Group(); vg.position.set(-2.05, 1.45, -1.5); vg.rotation.y = Math.PI / 2; eg.add(vg); const wheel = new THREE.Group(); vg.add(wheel); exit.wheel = wheel;
+  const vg = new THREE.Group(); vg.position.set(-2.95, 1.45, -1.5); vg.rotation.y = Math.PI / 2; eg.add(vg); const wheel = new THREE.Group(); vg.add(wheel); exit.wheel = wheel;
   mesh(tor(0.5, 0.06, 8, 24), M.rust, wheel); for (let k = 0; k < 6; k++) { const sp = mesh(box(0.05, 0.96, 0.05), M.dirty, wheel); sp.rotation.z = k * Math.PI / 6; } mesh(cyl(0.12, 0.12, 0.14, 12), M.steel, wheel).rotation.x = Math.PI / 2;
   mesh(cyl(0.16, 0.16, 0.5, 12), M.dirty, vg, 0, 0, -0.2).rotation.x = Math.PI / 2;
-  mesh(cyl(0.2, 0.2, WALL_H - 0.7, 12), M.rust, eg, -1.7, (WALL_H - 0.7) / 2, -2.0); mesh(cyl(0.2, 0.2, WALL_H - 0.7, 12), M.rust, eg, 1.7, (WALL_H - 0.7) / 2, -2.0);
-  const gauge = mesh(cyl(0.2, 0.2, 0.08, 20), M.steel, eg, 1.7, 1.8, -1.72); gauge.rotation.x = Math.PI / 2; mesh(cyl(0.17, 0.17, 0.02, 20), std({ color: 0x6d685a, roughness: 0.9 }), gauge, 0, 0.05, 0);
-  const needle = mesh(box(0.016, 0.15, 0.01), std({ color: 0xb01010 }), eg, 1.7, 1.8, -1.66); needle.position.y += 0.08; needle.rotation.z = 0.7; exit.needle = needle;
-  for (let k = 0; k < 4; k++) { const v = mesh(cyl(0.09, 0.09, 0.5, 8), M.steel, eg, -1.7, 0.9 + k * 0.7, -1.74); v.rotation.x = Math.PI / 2; }
+  mesh(cyl(0.2, 0.2, WALL_H - 0.7, 12), M.rust, eg, -2.5, (WALL_H - 0.7) / 2, -2.85); mesh(cyl(0.2, 0.2, WALL_H - 0.7, 12), M.rust, eg, 2.5, (WALL_H - 0.7) / 2, -2.85);
+  const gauge = mesh(cyl(0.2, 0.2, 0.08, 20), M.steel, eg, 2.5, 1.8, -2.57); gauge.rotation.x = Math.PI / 2; mesh(cyl(0.17, 0.17, 0.02, 20), std({ color: 0x6d685a, roughness: 0.9 }), gauge, 0, 0.05, 0);
+  const needle = mesh(box(0.016, 0.15, 0.01), std({ color: 0xb01010 }), eg, 2.5, 1.8, -2.51); needle.position.y += 0.08; needle.rotation.z = 0.7; exit.needle = needle;
+  for (let k = 0; k < 4; k++) { const v = mesh(cyl(0.09, 0.09, 0.5, 8), M.steel, eg, -2.5, 0.9 + k * 0.7, -2.59); v.rotation.x = Math.PI / 2; }
   }
   // peças grandes por zona
   const taken = c => used.some(u => u[0] === c[0] && u[1] === c[1]);
@@ -5753,6 +5756,7 @@ function startBoilerEnd() { // FINAL: ele salta para o elevador, um tubo de gás
   });
   G.cine = { type: 'boiler', t: 0, cg, done: new Set(), n, side, stand, hose, nozzle, hoseMesh, plates, parts: [], crushed: false, land: V().copy(exit.p).addScaledVector(n, 2.3), gate: V().copy(exit.p).addScaledVector(n, 2.9) };
   const q = G.cine; plates.forEach(pl => pl.g.position.copy(q.gate).addScaledVector(side, pl.sg * 3.8));
+  for (const sg of [-1, 1]) { const o = mesh(box(0.75, 3.9, 0.14), M.rust, q.cg); o.position.copy(q.gate).addScaledVector(side, sg * (EL - 0.35)).setY(1.95); o.rotation.y = Math.atan2(n.x, n.z); }
   bars(true); $('skip').hidden = false; $('msg').style.opacity = 0; $('cap').textContent = '';
   P.pos.x = exit.p.x; P.pos.z = exit.p.z; fp.visible = false; beast.rageGoal = 1; beast.rearGoal = 0; beast.jawGoal = 0.9;
   for (const a of beast.arms) { a.override = null; a.spearGoal = 0; a.fastHit = false; }
@@ -5797,7 +5801,7 @@ function makeBoilShaft(q) { // poço do elevador à volta da plataforma, com vig
   const g = new THREE.Group(); q.cg.add(g); const beams = [];
   const wallM = std({ color: 0x1b1d1c, roughness: 0.9, metalness: 0.3 });
   for (const [dx, dz, ry] of [[1, 0, 0], [-1, 0, 0], [0, 1, 1]].map(([a, b, c]) => [a, b, c])) {
-    const base = V().copy(exit.p).addScaledVector(q.side, dx * 3.3).addScaledVector(q.n, dz * -3.6 * 0 - (dx === 0 ? 3.6 : 0));
+    const base = V().copy(exit.p).addScaledVector(q.side, dx * 3.75).addScaledVector(q.n, dz * -3.6 * 0 - (dx === 0 ? 3.6 : 0));
     const w = new THREE.Group(); w.position.copy(base); w.rotation.y = dx === 0 ? Math.atan2(q.n.x, q.n.z) : Math.atan2(q.n.x, q.n.z) + Math.PI / 2; g.add(w);
     mesh(box(7.4, 30, 0.2), wallM, w, 0, 8, 0);
     for (let k = 0; k < 9; k++) { const b = mesh(box(7.2, 0.3, 0.34), k % 3 ? M.rust : M.steel, w, 0, 0, 0.12); b.userData.base = k * 3.2; beams.push(b);
@@ -6102,7 +6106,7 @@ function bonPzPress(k) {
   if (k === Pz2.seq[Pz2.idx]) {
     Pz2.idx++;
     if (Pz2.idx >= Pz2.seq.length) {
-      Pz2.round++; Gt.integ = Math.min(100, Gt.integ + 22); Gt.flash = 1; Snd.clank(exit.p, 0.9, 140); sparkBits.burst(V(exit.p.x + Gt.n.x * 2.4, 1.6, exit.p.z + Gt.n.z * 2.4), 24, 2.5, 2.4, 0.8);
+      Pz2.round++; Gt.integ = Math.min(100, Gt.integ + 22); Gt.flash = 1; Snd.clank(exit.p, 0.9, 140); sparkBits.burst(V(exit.p.x + Gt.n.x * (EL - 0.05), 1.6, exit.p.z + Gt.n.z * (EL - 0.05)), 24, 2.5, 2.4, 0.8);
       if (Pz2.round >= DF.pr2) { bonPzWin(); return; }
       Pz2.phase = 'wait'; Pz2.t = 0.9;
     }
@@ -6150,6 +6154,7 @@ function startBonEnd() {
   const plates = [-1, 1].map(sg => { const g = new THREE.Group(); g.rotation.y = Math.atan2(n.x, n.z); cg.add(g); g.add(scissorGate(2.5, 3.9, M.wMetal)); return { g, sg }; });
   G.cine = { type: 'bon', t: 0, cg, done: new Set(), n, side, stand, plates, parts: [], gate: V().copy(exit.p).addScaledVector(n, 2.9), grip: false, hang: V().copy(exit.p).addScaledVector(n, 3.1) };
   const q = G.cine; plates.forEach(pl => pl.g.position.copy(q.gate).addScaledVector(side, pl.sg * 3.8));
+  for (const sg of [-1, 1]) { const o = mesh(box(0.75, 3.9, 0.14), M.rust, q.cg); o.position.copy(q.gate).addScaledVector(side, sg * (EL - 0.35)).setY(1.95); o.rotation.y = Math.atan2(n.x, n.z); }
   bars(true); $('skip').hidden = false; $('msg').style.opacity = 0; $('cap').textContent = '';
   P.pos.x = exit.p.x; P.pos.z = exit.p.z; fp.visible = false; beast.rageGoal = 0.5; beast.rearGoal = 0; beast.jawGoal = 0.2; beast.glitchGoal = 0.5;
   for (const a of beast.arms) { a.override = null; a.spearGoal = 0; a.fastHit = false; }
@@ -8976,9 +8981,9 @@ function buildWorld() {
   }
   // elevador de carga
   const p = center(N - 1, N - 1), g = new THREE.Group(); g.position.copy(p); world.add(g);
-  mesh(box(4.6, 0.15, 4.6), M.dark, g, 0, 0.08, 0);
-  for (const sx of [-2.2, 2.2]) for (const sz of [-2.2, 2.2]) mesh(box(0.22, 7, 0.22), M.rust, g, sx, 3.5, sz);
-  for (const s of [-2.2, 2.2]) { mesh(box(4.6, 0.25, 0.25), M.rust, g, 0, 7, s); mesh(box(0.25, 0.25, 4.6), M.rust, g, s, 7, 0); }
+  mesh(box(EL * 2, 0.15, EL * 2), M.dark, g, 0, 0.08, 0);
+  for (const sx of [0.1 - EL, EL - 0.1]) for (const sz of [0.1 - EL, EL - 0.1]) mesh(box(0.22, 7, 0.22), M.rust, g, sx, 3.5, sz);
+  for (const s of [0.1 - EL, EL - 0.1]) { mesh(box(EL * 2, 0.25, 0.25), M.rust, g, 0, 7, s); mesh(box(0.25, 0.25, EL * 2), M.rust, g, s, 7, 0); }
   const lamp = std({ color: 0x200000, emissive: 0xff1800, emissiveIntensity: 2 });
   mesh(sph(0.3), lamp, g, 0, 7.4, 0);
   exit = { p, lamp, on: false };
