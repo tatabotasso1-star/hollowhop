@@ -3146,6 +3146,7 @@ function killScene(dt) {
   const lifted = () => { const e = V(from.x, 2.93, from.z); e.addScaledVector(dir, 0.25); return e; };
   beast.speed = 0; torch.intensity = c.ph === 'spare' ? 0 : (CH === 1 ? 17 : CH === 2 ? 17 : 60); post.uniforms.fear.value = 1;
   let target = beast.headWorld(headPos).clone(), shake = 0.04, bodyRot = 0.12, bodyDown = false;
+  beast.look = c.ph === 'spare' ? null : camera.position.clone();
 
   if (c.ph === 'descend') { // a cara desce até à tua e ele junta os dedos
     beast.jawGoal = pt > 0.7 ? 1 : 0.4; beast.crouchGoal = 1.1; beast.leanGoal = 0.22; beast.rearGoal = 0;
@@ -3158,7 +3159,7 @@ function killScene(dt) {
     const k = ease(pt / 1.25), e = V().lerpVectors(eye, lifted(), k); camera.position.copy(e); eye.copy(e);
     holder.spearGoal = 0.3; holder.override = V().copy(e).addScaledVector(dir, 1.5).addScaledVector(side, 0.25).add(V(0, -0.95, 0));
     arm.spearGoal = 1; arm.override = V().copy(e).addScaledVector(dir, 3.6).addScaledVector(side, -0.5).add(V(0, 0.15, 0));
-    beast.headTo = V().copy(e).addScaledVector(dir, 2.7).add(V(0, 0.9, 0)); target = V().copy(e).addScaledVector(dir, 1).add(V(0, -0.5, 0));
+    beast.headTo = V().copy(e).addScaledVector(dir, 2.7).add(V(0, 0.9, 0)); target = beast.headWorld(headPos).clone().lerp(V().copy(e).addScaledVector(dir, 1).add(V(0, -0.5, 0)), 0.3);
     shake = 0.05 + k * 0.03;
     if (fx('g')) { Snd.squelch(null, 0.5); Snd.clank(null, 0.7, 120); post.uniforms.flash.value = 0.4; gore.splat(3, 0.7); }
     if (pt > 1.25) { killGo(c, 'claw'); qteStart('claw'); }
@@ -3171,7 +3172,7 @@ function killScene(dt) {
     c.tip.copy(arm.override);
     const bite = Q.bite;
     if (bite && !bite.done) { // a cara vem de lado, de boca aberta
-      beast.jawGoal = 1; beast.headTo = V().copy(e).addScaledVector(dir, 0.95 - bite.t * 0.1).addScaledVector(side, 0.25).add(V(0, 0.05, 0));
+      beast.jawGoal = 1; beast.headTo = V().copy(e).addScaledVector(dir, 2.3 - bite.t * 0.15).addScaledVector(side, 0.25).add(V(0, 0.05, 0));
     } else {
       beast.headTo = V().copy(e).addScaledVector(dir, (CH === 2 ? 2.0 : CH === 1 ? 2.25 : 2.7) + (bite && bite.ok ? 0.8 : 0)).add(V(0, CH === 2 ? 0.5 : CH === 1 ? 0.62 : 0.9, 0)); beast.jawGoal = 0.55 + Math.sin(pt * 7) * 0.2;
     }
@@ -3224,8 +3225,8 @@ function killScene(dt) {
       target = V().copy(leg.override).add(V(0, CH === 1 || CH === 2 ? 0.1 : 0.3, 0)); shake = 0.04 + Q.th * 0.1;
       if (CH === 1 || CH === 2) { // a cara dele debruça-se sobre ti, ao lado da ferramenta
         beast.crouchGoal = 1.2; beast.leanGoal = 0.32;
-        beast.headTo = V().copy(land).addScaledVector(dir, 1.3).addScaledVector(side, -0.5).add(V(0, CH === 2 ? 2.5 : 2.8, 0));
-        target.lerp(beast.headWorld(headPos), 0.28); // a pata ao centro, a cara por cima
+        beast.headTo = V().copy(land).addScaledVector(dir, CH === 2 ? 0.95 : 0.35).addScaledVector(side, CH === 2 ? -1.15 : -1.25).add(V(0, CH === 2 ? 2.1 : 1.6, 0));
+        target.lerp(beast.headWorld(headPos), 0.5); // a pata ao centro, a cara por cima
       }
       if (Q.th > 0.7 && fx('l1')) Snd.scream(beast.headWorld(headPos), 0.8, 0.8);
       if (r === 'lose') { c.fx.doomPre = 1; killGo(c, 'doom'); qteEnd(); c.pt = 1.1; }
@@ -3288,6 +3289,7 @@ function startCage() {
   const start = V().copy(c.p).addScaledVector(c.away, 9.5);
   beast.place(start.x, start.z, Math.atan2(-c.away.x, -c.away.z));
   G.cine = { type: 'cage', t: 0, done: new Set() };
+  for (const b of dolls) b.g.visible = Math.hypot(b.g.position.x - c.p.x, b.g.position.z - c.p.z) > 12; // nenhum boneco pendurado tapa a cena
   bars(true); $('skip').hidden = false; $('msg').style.opacity = 0; $('cap').textContent = '';
   camera.fov = 58; camera.updateProjectionMatrix();
   Snd.loadSong(); Snd.playSong();
@@ -3361,6 +3363,7 @@ function endCage() {
   const d = cage.doll;
   if (!cage.dead) { cage.dead = true; decal(d.torso, bloodMats[0], V(0, 0, 0.36), V(0, 0, 1), 0.7); d.head.rotation.set(0.75, 0, 0.5); d.arms.forEach((a, i) => a.rotation.set(0, 0, i ? 0.15 : -0.15)); bleedPool(cage.p, 3.4); }
   cage.cage.rotation.set(0, 0, 0);
+  for (const b of dolls) b.g.visible = true;
   G.cine = null; G.anger = 1; G.bleed = 40; resetBeast(); beast.rageGoal = 0.28;
   Snd.stopSong(2.5);
   bars(false); $('skip').hidden = true; post.uniforms.fade.value = 0; faceLight.intensity = 0;
@@ -5534,8 +5537,8 @@ function buildHospital() {
   mesh(tor(0.5, 0.06, 8, 24), M.rust, wheel); for (let k = 0; k < 6; k++) { const sp = mesh(box(0.05, 0.96, 0.05), M.dirty, wheel); sp.rotation.z = k * Math.PI / 6; } mesh(cyl(0.12, 0.12, 0.14, 12), M.steel, wheel).rotation.x = Math.PI / 2;
   mesh(cyl(0.16, 0.16, 0.5, 12), M.dirty, vg, 0, 0, -0.2).rotation.x = Math.PI / 2;
   mesh(cyl(0.2, 0.2, WALL_H - 0.7, 12), M.rust, eg, -1.7, (WALL_H - 0.7) / 2, -2.0); mesh(cyl(0.2, 0.2, WALL_H - 0.7, 12), M.rust, eg, 1.7, (WALL_H - 0.7) / 2, -2.0);
-  const gauge = mesh(cyl(0.3, 0.3, 0.08, 20), M.steel, eg, 1.7, 1.8, -1.72); gauge.rotation.x = Math.PI / 2; mesh(cyl(0.26, 0.26, 0.02, 20), std({ color: 0xded6bd, roughness: 0.6 }), gauge, 0, 0.05, 0);
-  const needle = mesh(box(0.02, 0.22, 0.01), std({ color: 0xb01010 }), eg, 1.7, 1.8, -1.66); needle.position.y += 0.08; needle.rotation.z = 0.7; exit.needle = needle;
+  const gauge = mesh(cyl(0.2, 0.2, 0.08, 20), M.steel, eg, 1.7, 1.8, -1.72); gauge.rotation.x = Math.PI / 2; mesh(cyl(0.17, 0.17, 0.02, 20), std({ color: 0x6d685a, roughness: 0.9 }), gauge, 0, 0.05, 0);
+  const needle = mesh(box(0.016, 0.15, 0.01), std({ color: 0xb01010 }), eg, 1.7, 1.8, -1.66); needle.position.y += 0.08; needle.rotation.z = 0.7; exit.needle = needle;
   for (let k = 0; k < 4; k++) { const v = mesh(cyl(0.09, 0.09, 0.5, 8), M.steel, eg, -1.7, 0.9 + k * 0.7, -1.74); v.rotation.x = Math.PI / 2; }
   }
   // peças grandes por zona
@@ -5916,7 +5919,7 @@ function boilerScene(dt) {
   if (tc3 > 0.8 && q.slab && Math.floor(tc3 * 6) !== Math.floor((tc3 - dt) * 6) && tc3 < 2.5) sparkBits.burst(V().copy(gate).setY(0.3 + top), 5, 2, 1.5, 0.5);
   if (once(q, TC + 2.5)) { // chegada
     q.arrived = true; if (q.wall4) q.wall4.visible = false; world.visible = false; if (q.claw) q.claw.visible = false; Snd.clank(exit.p, 1, 45); Snd.chime(660); G.shake = 0.35;
-    q.piz.g.position.y = q.gate.y; scene.fog.color.set(0x16100b); caption('[ding]'); say('Pizzaria abandonada. Capítulo 2: em breve.', 6);
+    q.piz.g.position.y = q.gate.y; scene.fog.color.set(0x16100b); caption('[ding]'); say('Pizzaria abandonada.', 6);
   }
   if (q.piz) { q.piz.flick.forEach((l, i) => { l.intensity = l.userData.base * (Math.sin(t * (7 + i) + i) > 0.7 ? 0.35 : 1) * (Math.random() < 0.03 ? 0.2 : 1); }); }
   if (tc3 > 3.4) { const wd = sm((tc3 - 3.4) / 1.5); q.plates.forEach(pl => pl.g.position.copy(gate).addScaledVector(side, pl.sg * (1.25 + 2.7 * wd))); }
@@ -5926,6 +5929,9 @@ function boilerScene(dt) {
   const sk = shake * TREMOR; camera.position.set(eye.x + Math.sin(t * 61) * sk, camY + Math.sin(t * 47) * sk, eye.z + Math.cos(t * 53) * sk);
   let look = V().copy(beast.pos).setY(t < 5 ? 3.2 : 2.6);
   if (t < 1.1) look.set(beast.pos.x, 2.2, beast.pos.z);
+  // a câmara sobe o olhar com a cabeça dele, para a cara não ficar cortada em cima
+  q.alto = (q.alto || 0) + (((t > 3.1 ? clamp(hw.y - 0.3 - look.y, 0, 1.4) : 0)) - (q.alto || 0)) * Math.min(1, dt * 4);
+  look.y += q.alto;
   if (q.crushed) look = V().copy(gate).setY(1.3 - 0.4 * sm((tc2 - 0.5) / 1.5));
   if (q.arrived) { look = V().copy(exit.p).addScaledVector(n, 11).setY(1.9); eye.addScaledVector(n, 0.4 * sm((t - TC - 3) / 4)); }
   camera.lookAt(look.x, look.y, look.z);
@@ -6243,6 +6249,8 @@ function bonScene(dt) {
   if (true) { faceLight.position.copy(gate).setY(3).addScaledVector(n, 0.8); faceLight.color.set(0xffc890); faceLight.intensity = t < 7.8 ? 14 : Math.max(0, 14 - (t - 7.8) * 5); }
   else faceLight.position.copy(gate).setY(3).addScaledVector(n, 0.8);
   let look = V().copy(beast.pos).setY(t < 1.4 ? 2.4 : t < 7.8 ? 2.6 : 3.4 + Math.min(beast.pos.y, 10) * 0.6);
+  // olha um pouco mais para cima para ver a cara, menos quando é a mão dele que vem ter contigo
+  if (t >= 1.4 && t < 7.8) look.y += clamp(hw.y - 1.2 - look.y, 0, 1.1) * (t < 4 ? 1 : t < 5.8 ? 1 - sm((t - 4) / 0.6) : sm((t - 5.8) / 0.5));
   if (q.arrived) {
     const ta = t - 13.2, hy = Math.atan2(-n.x, -n.z), hd = ta < 2 ? 26 : ta < 4.2 ? 26 - 18 * sm((ta - 2) / 2.2) : 8, lat = V(n.z, 0, -n.x);
     hollow.pos.set(exit.p.x + n.x * hd, 0, exit.p.z + n.z * hd); hollow.yaw = ta < 5.2 ? hy : hy + Math.sin(ta * 2) * 0.05; hollow.speed = ta > 2 && ta < 4.2 ? 9 : 0;
@@ -9035,7 +9043,7 @@ const bloodBits = new Bits(scene, sph(0.028, 6, 5), M.blood, 420);
 M.rubble = std({ map: T.concrete, roughness: 0.95, color: 0x8d9293 });
 const rockBits = new Bits(scene, rockGeo, M.rubble, 220);
 const body = makePlayerBody(); scene.add(body);
-const sparkBits = new Bits(scene, box(0.022, 0.05, 0.022), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.4, 0.5) }), 650);
+const sparkBits = new Bits(scene, box(0.011, 0.04, 0.011), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.1, 0.15) }), 650);
 const fp = makeViewModel(); camera.add(fp);
 const rageLight = new THREE.PointLight(0xff1500, 0, 30, 1.6); scene.add(rageLight);
 
@@ -9607,7 +9615,7 @@ function finish(win) {
   setMode('end'); body.visible = false; fp.visible = false; $('cont').hidden = true; Snd.stopSong(1); $('bars').hidden = true; $('skip').hidden = true; $('puzzle').hidden = true;
   $('endT').textContent = win ? (CH === 1 ? 'Fim do capítulo 1' : CH === 2 ? 'Fim do capítulo 2' : CH === 4 ? 'Fim' : 'Continua…') : 'Ele alcançou-te';
   const m = Math.floor(G.t / 60), s = String(Math.floor(G.t % 60)).padStart(2, '0');
-  $('endP').textContent = CH === 2 ? (win ? 'As baterias deram energia ao elevador. A comporta de emergência caiu e cortou-lhe o braço, e ele ficou lá em cima, a gritar. Lá em baixo, as luzes acendem-se uma a uma… Capítulo 3: Hollowhop. ' : `Tinhas ${G.got} de 4 fusíveis. Ele não corre: aproxima-se devagar e tenta consertar-te. Fica longe da luz e esconde-te quando ele parar. `) + `Tempo: ${m}:${s}.` : CH === 1 ? (win ? 'Ele saltou para dentro do elevador. O gás rebentou-lhe na cara, empurraste-o e o vão do elevador esmagou-o quando este parou. O elevador desceu até uma pizzaria abandonada, onde as luzes ainda piscam. Capítulo 2: em breve. ' : `Tinhas ${G.got} de 4 cartões. Quando o zumbido se calar, não corras: ele está a escutar. Fica quieto, ou quebra a linha de visão numa esquina. `) + `Tempo: ${m}:${s}.` : (win ? 'O elevador despenhou-se no fundo do poço. Ele ficou lá em cima. Por agora. ' : `Tinhas ${G.got} de 4 fusíveis. Para quando ouvires o TAC, corre só quando ele te vir e quebra a linha de visão numa esquina. `) + `Tempo: ${m}:${s}.`;
+  $('endP').textContent = CH === 2 ? (win ? 'As baterias deram energia ao elevador. A comporta de emergência caiu e cortou-lhe o braço, e ele ficou lá em cima, a gritar. Lá em baixo, as luzes acendem-se uma a uma… Capítulo 3: Hollowhop. ' : `Tinhas ${G.got} de 4 fusíveis. Ele não corre: aproxima-se devagar e tenta consertar-te. Fica longe da luz e esconde-te quando ele parar. `) + `Tempo: ${m}:${s}.` : CH === 1 ? (win ? 'Ele saltou para dentro do elevador. O gás rebentou-lhe na cara, empurraste-o e o vão do elevador esmagou-o quando este parou. O elevador desceu até uma pizzaria abandonada, onde as luzes ainda piscam. Capítulo 2: Bon. ' : `Tinhas ${G.got} de 4 cartões. Quando o zumbido se calar, não corras: ele está a escutar. Fica quieto, ou quebra a linha de visão numa esquina. `) + `Tempo: ${m}:${s}.` : (win ? 'O elevador despenhou-se no fundo do poço. Ele ficou lá em cima. Por agora. ' : `Tinhas ${G.got} de 4 fusíveis. Para quando ouvires o TAC, corre só quando ele te vir e quebra a linha de visão numa esquina. `) + `Tempo: ${m}:${s}.`;
   if (CH === 4) $('endP').textContent = win ? 'O elevador desfez-se contra o chão. Uma mão de ferro enferrujado veio do poço, fechou os dedos à tua volta e levou-te para o lugar dele.' : 'As cinzas do Setor de Descarte levaram-te.';
   if (win) Snd.chime(660);
   Portal.medir('capitulo', String(CH), win ? 'vitoria' : 'derrota'); Portal.intervalo();
@@ -9652,6 +9660,7 @@ function setMode(m) {
   if (m !== 'play' && m !== 'pause') { $('bars').hidden = true; $('skip').hidden = true; $('puzzle').hidden = true; rageLight.intensity = 0; }
   if (m === 'pause') $('bars').hidden = true; else if (m === 'play' && G.cine) bars(true);
   if (m === 'menu' || m === 'viewer') { gore.clear(); body.visible = false; fp.visible = false; }
+  c4HudRefresh(); // o inventário do capítulo 4 não fica por cima dos ecrãs de fim e do menu
   Portal.modo(m);
 }
 function lock() { if (!touchUI && canvas.requestPointerLock) { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } }
