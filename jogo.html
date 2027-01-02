@@ -1372,13 +1372,6 @@ class Hollowhop {
     }
     if (Math.sin(t * 2.3) > 0.985) roll += 0.35;
     roll += (Math.random() - 0.5) * this.rage * 0.7;
-    // a cabeça tomba de lado, aos solavancos, como um pescoço partido
-    const tombo = this.abre > 0.72 ? 1 : 0;
-    if (tombo && !this.tombado) this.lado = Math.random() < 0.5 ? -1 : 1;
-    this.tombado = tombo;
-    this.giro = (this.giro || 0) + (tombo * (this.lado || 1) * 1.65 - (this.giro || 0)) * Math.min(1, dt * 11);
-    if (this.estalo > 0) this.estalo -= dt; else if (Math.random() < dt / 8) this.estalo = 0.32;
-    this.headK.rotation.z = this.giro + (tombo ? Math.sin(t * 37) * 0.05 : 0) + (this.estalo > 0 ? Math.sin(this.estalo * 46) * 0.2 : 0);
     const prevY = this.head.rotation.y;
     this.head.rotation.y += (yaw - this.head.rotation.y) * ease * 0.8;
     this.head.rotation.x += (pitch - this.head.rotation.x) * ease * 0.8;
