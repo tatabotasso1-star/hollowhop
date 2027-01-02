@@ -1,6 +1,6 @@
 {
   "name": "hollowhop",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "private": true,
   "description": "Hollowhop: O Salto Oco. Terror 3D em primeira pessoa; a fonte é o jogo.html único.",
   "type": "module",

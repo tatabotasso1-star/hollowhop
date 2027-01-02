@@ -941,6 +941,96 @@ function inercia(o, dt) { // inclina-se para dentro das curvas e deita o tronco 
   o.bank = (o.bank || 0) + (-Math.max(-3, Math.min(3, d / h)) * 0.045 * Math.min(o.speed / 2, 1) - (o.bank || 0)) * Math.min(1, dt * 6);
   o.surge = (o.surge || 0) + (Math.max(-0.14, Math.min(0.14, acc * 0.022)) - (o.surge || 0)) * Math.min(1, dt * 4.5);
 }
+/* ---------- GESTOS E MANEIRAS DE ANDAR ---------- */
+// berro, fúria e faro são poses por cima da animação normal; o passo muda conforme ele patrulha ou persegue
+const suave = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+function gesto(m, tipo, dur) { m.ges = { tipo, t: 0, dur, bate: 0 }; }
+function gestos(m, dt) {
+  const q = m.kind || 'hollow', x = m.x || (m.x = {});
+  x.lean = x.y = x.z = x.x = x.jaw = x.pitch = x.yaw = x.ty = x.tr = x.abre = x.roll = 0; x.passo = 1;
+  const preso = (m.speed > 0 || !!m.ges) && (!!G.cine || K.on); // parado e sem gesto não toca em G (a calibração corre antes de G existir)
+  if (preso) m.ges = null;
+  // maneira de andar: sorteada de cada vez que ele pára
+  const v = preso ? 0 : m.speed;
+  if (v < 0.25) m.parado = true; else if (m.parado && v > 0.6) { m.parado = false; m.modo = ((m.modo || 0) + 1 + (Math.random() * 2 | 0)) % 3; }
+  const corre = clamp((v - 4.3) / 1.2, 0, 1) * (1 - clamp(m.reach * 1.6, 0, 1)), anda = clamp(v / 1.2, 0, 1) * (1 - clamp((v - 3.9) / 0.8, 0, 1));
+  m.gk = (m.gk || 0) + (corre - (m.gk || 0)) * Math.min(1, dt * 4);
+  m.pk = (m.pk || 0) + (anda - (m.pk || 0)) * Math.min(1, dt * 3);
+  const g = m.gk, p = m.pk, md = m.modo || 0, t = m.t;
+  if (q === 'hollow') { // investida rasteira; a patrulhar, umas vezes em bicos de pés, outras de rastos
+    x.y -= g * 0.55; x.lean += g * 0.28; x.passo += g * 0.35; x.x += Math.sin(t * 7.5) * 0.18 * g;
+    if (md === 1) { x.y += p * 0.55; x.passo += p * 0.75; x.lean -= p * 0.1; }
+    else if (md === 2) { x.y -= p * 0.7; x.lean += p * 0.22; x.passo -= p * 0.35; }
+  } else { // galope apoiado nos nós dos dedos; a patrulhar: a coxear, ou de tocaia
+    const salto = Math.abs(Math.sin(t * 9));
+    x.lean += g * (q === 'bon' ? 0.62 : 0.5); x.y += g * (salto * 0.22 - 0.34); x.pitch -= g * 0.12;
+    if (md === 1) {
+      if (q === 'bon') { x.lean -= p * 0.36; x.y += p * 0.06; } // marcha de boneco: direito e teso
+      else { const c = Math.max(0, Math.sin(t * 4.2)); x.y -= p * c * 0.24; x.x += p * c * 0.14; x.lean += p * 0.08; }
+    } else if (md === 2) { x.y -= p * 0.42; x.lean += p * 0.4; x.pitch -= p * 0.1; }
+  }
+  const ge = m.ges; if (!ge) return x;
+  ge.t += dt; const u = ge.t / ge.dur; if (u >= 1) { m.ges = null; return x; }
+  const e = suave(u / 0.18) * suave((1 - u) / 0.22); ge.e = e;
+  if (ge.tipo === 'berro') { // puxa o ar, encolhe e atira-se para a frente a berrar
+    const ant = suave(u / 0.24) * (1 - suave((u - 0.24) / 0.1)), f = suave((u - 0.24) / 0.12) * suave((1 - u) / 0.22);
+    ge.e = Math.max(ant, f); ge.f = f;
+    x.lean += -0.3 * ant + 0.34 * f; x.y += -0.34 * ant - 0.12 * f; x.z += -0.2 * ant + 0.5 * f;
+    x.jaw += 0.55 * f; x.pitch += 0.3 * ant - 0.28 * f; x.tr = 0.07 * f; x.abre = f;
+  } else if (ge.tipo === 'furia') {
+    const vez = Math.sin(ge.t * (q === 'bon' ? 17 : q === 'riptor' ? 11 : 9));
+    x.jaw += 0.35 * e; x.tr = 0.035 * e; x.abre = 0.7 * e;
+    if (q === 'bon') { x.lean -= 0.28 * e; x.y += Math.abs(vez) * 0.1 * e; x.ty = vez * 0.1 * e; x.pitch -= 0.15 * e; }
+    else if (q === 'riptor') { x.lean += 0.2 * e; x.ty = vez * 0.38 * e; x.x = vez * 0.16 * e; }
+    else { x.y += (vez > 0 ? vez * 0.35 : vez * 0.7) * e; x.lean += Math.max(0, -vez) * 0.25 * e; }
+    const bate = vez < -0.6 ? -1 : vez > 0.6 ? 1 : 0;
+    if (bate && bate !== ge.bate && (q !== 'hollow' || bate < 0)) { ge.bate = bate; Snd.clank(m.pos, 0.5 * (HOS() ? HOSP.gain : 1), q === 'bon' ? 85 : 140, !los(m.pos, P.pos), 0.5); if (Math.hypot(P.pos.x - m.pos.x, P.pos.z - m.pos.z) < 14) G.shake = Math.max(G.shake || 0, 0.07); }
+  } else if (ge.tipo === 'faro') { // baixa o focinho ao chão e varre o ar aos sacões
+    const saco = Math.round(Math.sin(u * 9.4) * 3) / 3;
+    x.y -= 0.4 * e; x.lean += 0.34 * e; x.pitch += (0.34 + Math.sin(ge.t * 15) * 0.07) * e; x.yaw = saco * 0.65 * e; x.ty = saco * 0.16 * e; x.jaw += Math.max(0, Math.sin(ge.t * 15)) * 0.08 * e;
+  }
+  return x;
+}
+// para onde vão as mãos em cada gesto e em cada passo (coordenadas do corpo)
+function gestoBracos(m, a, want, t) {
+  const q = m.kind || 'hollow', g = m.gk || 0, p = m.pk || 0, md = m.modo || 0, ge = m.ges;
+  if (q === 'hollow') {
+    if (g > 0.02) { const f = t * 11 + (a.s > 0 ? Math.PI : 0); want.lerp(V(a.s * 2.3, 3.6 + Math.sin(f) * 2.1, 3.4 + Math.cos(f) * 1.5), g); }
+    if (md === 1 && p > 0.02) want.lerp(V(a.s * 1.1, 4.1 + Math.sin(t * 3 + a.s) * 0.2, 2.4), p);
+    else if (md === 2 && p > 0.02) want.lerp(V(a.s * 4.6, 2.2 + Math.sin(t * 2.4 + a.s * 2) * 0.5, 1.2 + Math.cos(t * 2.4 + a.s) * 1.2), p);
+  } else {
+    if (md === 1 && p > 0.02) {
+      if (q === 'bon') want.lerp(V(a.s * 1.05, 2.0 + m.gait.arm * a.s * 1.1, 1.9), p);
+      else if (a.s > 0) want.lerp(V(a.s * 1.7, 0.6, -0.55 + Math.sin(t * 4.2) * 0.25), p); // arrasta uma garra atrás de si
+    } else if (md === 2 && p > 0.02) want.lerp(V(a.s * 2.05, 1.35 + Math.sin(t * 2.1 + a.s) * 0.12, 1.75 - m.gait.arm * a.s * 0.5), p);
+    if (g > 0.02 && a.chao) want.lerp(m.body.worldToLocal(a.chao.clone()), g);
+  }
+  if (!ge) return;
+  const e = ge.e || 0;
+  if (ge.tipo === 'berro') {
+    const f = ge.f || 0;
+    if (f > 0.01) want.lerp(q === 'hollow' ? V(a.s * 5.2, 6.4, -0.6) : V(a.s * 2.9, 2.5, -0.5), f);
+    else want.lerp(q === 'hollow' ? V(a.s * 1.6, 3.2, 1.6) : V(a.s * 0.8, 1.5, 0.9), e);
+  } else if (ge.tipo === 'furia') {
+    if (q === 'bon') { const k = suave(0.5 + Math.sin(ge.t * 17) * a.s * 0.8); want.lerp(V(a.s * (2.0 - k * 1.35), 2.55 + k * 0.1, 0.85 + k * 0.1), e); } // bate no peito, uma mão de cada vez
+    else if (q === 'riptor') { const k = suave(0.5 + Math.sin(ge.t * 11) * a.s * 0.7); want.lerp(V(a.s * (2.5 - k * 3.1), 3.5 - k * 2.6, 0.7 + k * 1.5), e); } // garradas cruzadas
+    else { const k = Math.sin(ge.t * 9); want.lerp(V(a.s * 2.6, 4.4 + k * 3.4, 2.6 - k * 0.6), e); } // os dois braços ao alto e para o chão
+  } else if (ge.tipo === 'faro' && a.s < 0) want.lerp(q === 'hollow' ? V(a.s * 2.2, 0.9, 3.0) : V(a.s * 1.0, 0.65, 1.7), e);
+}
+// no galope as mãos apoiam-se no chão, uma de cada vez, como as patas
+function maosNoChao(m, dt) {
+  if ((m.gk || 0) < 0.02) { for (const a of m.arms) a.chao = null; return; }
+  const sin = Math.sin(m.yaw), cos = Math.cos(m.yaw), dur = 0.15, outro = m.arms.some(a => a.k < 1);
+  for (const a of m.arms) {
+    const alvo = V(m.pos.x + cos * a.s * 1.35 + sin * 2.0, 0.6, m.pos.z - sin * a.s * 1.35 + cos * 2.0);
+    if (!a.chao) { a.chao = alvo.clone(); a.k = a.s > 0 ? 1 : 0.5; a.de = alvo.clone(); a.ate = alvo.clone(); }
+    else if (a.k >= 1 && !outro && Math.hypot(alvo.x - a.chao.x, alvo.z - a.chao.z) > 0.9) { a.k = 0; a.de.copy(a.chao); a.ate.set(alvo.x + sin * m.speed * 0.17, 0.6, alvo.z + cos * m.speed * 0.17); solidos(a.ate, 0.75, 0.6); }
+    if (a.k < 1) {
+      a.k = Math.min(1, a.k + dt / dur); a.chao.lerpVectors(a.de, a.ate, suave(a.k)); a.chao.y = 0.6 + Math.sin(Math.PI * a.k) * 1.0;
+      if (a.k >= 1 && m.onStep) m.onStep(a.chao);
+    }
+  }
+}
 class Hollowhop {
   constructor(scene) {
     this.root = new THREE.Group(); scene.add(this.root);          // corpo (posição + rumo)
@@ -1073,7 +1163,7 @@ class Hollowhop {
     this.abre = 0;
   }
   petalas_(t, dt) { // abertura do núcleo: acompanha a revelação, a boca e a fúria
-    const alvo = clamp(Math.max(this.rear, (this.jaw - 0.35) / 0.65), 0, 1);
+    const alvo = clamp(Math.max(this.rear, (this.jaw - 0.35) / 0.65, this.x ? this.x.abre : 0), 0, 1);
     this.abre += (alvo - this.abre) * Math.min(1, dt * (alvo > this.abre ? 7 : 2.6));
     const a = this.abre, tique = Math.max(0, Math.sin(t * 1.15) - 0.93) * 2.6; // de vez em quando uma pétala estremece
     this.petalas.forEach((p, i) => {
@@ -1334,19 +1424,22 @@ class Hollowhop {
     const t = this.t += dt, ease = 1 - Math.pow(0.002, dt);
     molas(this, dt); inercia(this, dt);
     const rage = this.rage, shake = () => (Math.random() - 0.5) * rage;
+    const x = gestos(this, dt);
     this.root.position.copy(this.pos); this.root.rotation.set(0, this.yaw, this.flip);
     const walk = Math.min(this.speed / 3, 1);
     const ar = this.legs.reduce((n, l) => n + (l.k < 1 && !l.override ? Math.sin(Math.PI * l.k) : 0), 0) / Math.max(1, this.legs.length / 2);
     this.bobY = (this.bobY || 0) + (Math.min(ar, 1) * walk - (this.bobY || 0)) * Math.min(1, dt * 14);
-    this.body.position.set(shake() * 0.22, Math.sin(t * 1.3) * 0.06 + this.bobY * 0.11 + this.rear * 0.25 - this.crouch + shake() * 0.2, shake() * 0.22);
+    const trm = () => (Math.random() - 0.5) * x.tr;
+    this.body.position.set(shake() * 0.22 + x.x + trm() * 2, Math.sin(t * 1.3) * 0.06 + this.bobY * 0.11 + this.rear * 0.25 - this.crouch + shake() * 0.2 + x.y + trm(), shake() * 0.22 + x.z);
     this.body.rotation.z = Math.sin(t * 4.5) * 0.02 * walk + this.bank * 0.8 + shake() * 0.07;
     this.base.rotation.x = -this.rear * 0.22 + Math.sin(t * 1.3 + 1) * 0.012;
     this.abdomen.rotation.x = 0.2 + Math.sin(t * 1.9) * 0.025 + walk * Math.sin(t * 9) * 0.02 + this.crouch * 0.1;
-    this.torso.rotation.x = this.lean + this.surge - this.rear * 0.12 + shake() * 0.12;
+    this.torso.rotation.x = this.lean + this.surge - this.rear * 0.12 + shake() * 0.12 + x.lean; this.torso.rotation.y = x.ty;
     this.torso.scale.x = 1 + Math.sin(t * 1.9) * 0.02; this.torso.scale.z = 1 + Math.sin(t * 1.9) * 0.035;
     this.petalas_(t, dt);
-    this.jawUp.position.y = this.jaw * 0.2; this.jawLo.position.y = -this.jaw * 0.3;
-    this.headJaw.position.y = -this.jaw * 0.2 - this.abre * 0.1; this.headJaw.rotation.x = this.abre * 0.24; // o queixo desencaixa-se
+    const boca = this.jaw + x.jaw;
+    this.jawUp.position.y = boca * 0.2; this.jawLo.position.y = -boca * 0.3;
+    this.headJaw.position.y = -boca * 0.2 - this.abre * 0.1; this.headJaw.rotation.x = this.abre * 0.24; // o queixo desencaixa-se
     this.extraEyes.forEach((g, i) => g.scale.setScalar(1 + this.abre * (0.95 - i * 0.16) + Math.max(0, Math.sin(t * (5.3 + i * 2.1) + i) - 0.96) * 14));
     this.fangs.forEach((f, i) => { const s = i ? 1 : -1; f.rotation.set(-this.jaw * 0.35 + Math.sin(t * 3.1 + i * 2) * 0.08, 0, s * (this.jaw * 0.34 + Math.max(0, Math.sin(t * 7 + i)) * 0.06 + shake() * 0.3)); });
     this.sacs.forEach((m, i) => m.scale.setScalar(1 + Math.sin(t * (2.4 + rage * 6) + i * 1.7) * 0.06));
@@ -1370,6 +1463,7 @@ class Hollowhop {
       yaw = THREE.MathUtils.clamp(Math.atan2(p.x, p.z), -1.5, 1.5);
       pitch = THREE.MathUtils.clamp(-Math.atan2(p.y, Math.hypot(p.x, p.z)), -0.7, 0.85);
     }
+    if (this.x) { yaw += this.x.yaw; pitch += this.x.pitch; }
     if (Math.sin(t * 2.3) > 0.985) roll += 0.35;
     roll += (Math.random() - 0.5) * this.rage * 0.7;
     const prevY = this.head.rotation.y;
@@ -1406,8 +1500,9 @@ class Hollowhop {
         const dir = p.sub(a.sh).normalize().multiplyScalar(5.0).add(a.sh); dir.x += a.s * 0.8;
         want.lerp(dir, this.reach);
       }
+      if (!a.override) gestoBracos(this, a, want, t);
       if (a.override) want.copy(this.body.worldToLocal(a.override.clone()));
-      a.t.lerp(want, a.override ? Math.min(1, ease * (a.fastHit ? 9 : 3.2)) : ease);
+      a.t.lerp(want, a.override ? Math.min(1, ease * (a.fastHit ? 9 : 3.2)) : Math.min(1, ease * (this.ges || this.gk > 0.3 ? 2.4 : 1)));
       if (!a.override && this.clamp === clampCorridor && !G.cine) { const w = this.body.localToWorld(a.t.clone()); if (solidos(w, 0.75, w.y)) a.t.copy(this.body.worldToLocal(w)); } // a mão desvia-se da parede
       const pole = cotovelo(this, a, A1, A2, V(a.s, 0.15, -0.7));
       ik(a.sh, a.t, A1, A2, pole, knee, end);
@@ -1453,7 +1548,7 @@ class Hollowhop {
         if (l.k < 1) {
           l.k = Math.min(1, l.k + dt / dur);
           const e = l.k * l.k * (3 - 2 * l.k);
-          l.foot.lerpVectors(l.from, l.to, e); l.foot.y += Math.sin(Math.PI * l.k) * (0.9 + Math.min(this.speed, 5) * 0.14);
+          l.foot.lerpVectors(l.from, l.to, e); l.foot.y += Math.sin(Math.PI * l.k) * (0.9 + Math.min(this.speed, 5) * 0.14) * (this.x ? this.x.passo : 1);
           if (l.k >= 1) { l.foot.y = 0; if (this.onStep) this.onStep(l.foot); }
         }
       }
@@ -1983,27 +2078,29 @@ class Riptor {
     const t = this.t += dt, ease = 1 - Math.pow(0.002, dt);
     molas(this, dt); inercia(this, dt);
     const rage = this.rage, sh = () => (Math.random() - 0.5) * rage, walk = Math.min(this.speed / 3, 1), run = Math.min(this.speed / 6, 1);
+    const x = gestos(this, dt), trm = () => (Math.random() - 0.5) * x.tr;
     this.root.position.copy(this.pos); this.root.rotation.set(0, this.yaw, 0);
     // o corpo anda ao ritmo dos passos: sobe a meio de cada um, passa o peso para a perna de apoio e a anca roda com a perna que avança
     const pata = this.legs.find(l => l.k < 1 && !l.override), g = this.gait || (this.gait = { y: 0, x: 0, roll: 0, arm: 0, to: 0 }), sm = Math.min(1, dt * 14);
     if (pata) g.to = pata.s * Math.cos(Math.PI * pata.k); else if (this.speed < 0.3) g.to = 0;
     const no = pata ? Math.sin(Math.PI * pata.k) * walk : 0, lado = pata ? pata.s : 0;
     g.y += (no * (0.08 + run * 0.1) - g.y) * sm; g.x += (-lado * 0.2 * no - g.x) * sm; g.roll += (lado * 0.05 * no - g.roll) * sm; g.arm += (g.to * walk - g.arm) * sm;
-    this.body.position.set(g.x + sh() * 0.1, (this.bodyUp || 0) + Math.sin(t * 1.3) * 0.02 + g.y - this.crouch * 0.45 + this.rear * 0.12 + sh() * 0.07, sh() * 0.1);
+    this.body.position.set(g.x + sh() * 0.1 + x.x + trm() * 2, (this.bodyUp || 0) + Math.sin(t * 1.3) * 0.02 + g.y - this.crouch * 0.45 + this.rear * 0.12 + sh() * 0.07 + x.y + trm(), sh() * 0.1 + x.z);
     this.body.rotation.z = g.roll + this.bank + sh() * 0.04;
     this.pelvis.rotation.y = g.arm * 0.13;
-    this.torso.rotation.set((this.lean0 ?? 0.34) + this.lean + this.surge + run * 0.3 - this.rear * 0.62 + Math.sin(t * 1.5) * 0.015 + g.y * 0.35 + sh() * 0.1, -this.pelvis.rotation.y * 1.6 + Math.sin(t * 0.6) * 0.05, sh() * 0.07);
+    this.torso.rotation.set((this.lean0 ?? 0.34) + this.lean + this.surge + run * 0.3 - this.rear * 0.62 + Math.sin(t * 1.5) * 0.015 + g.y * 0.35 + sh() * 0.1 + x.lean, -this.pelvis.rotation.y * 1.6 + Math.sin(t * 0.6) * 0.05 + x.ty, sh() * 0.07);
     const sc = 1 + Math.sin(t * 1.5) * 0.012; this.torso.scale.set(sc * (this.thinX || 1), 1, sc * (this.thinX || 1));
     // coração artificial: dois batimentos, mais depressa com a fúria
     const rate = 0.9 + rage * 1.6 + run * 0.6, ph = (t * rate) % 1, pulse = Math.max(Math.exp(-((ph - 0.08) ** 2) * 900), 0.7 * Math.exp(-((ph - 0.3) ** 2) * 900));
     this.pulse = pulse; const brilho = this.kind === 'riptor' ? 0.5 : 1; M.core.emissiveIntensity = (0.9 + pulse * 3.6 + rage * 1.6) * brilho; this.coreLight.intensity = (3 + pulse * 15 + rage * 8) * brilho;
     this.coreMesh.scale.setScalar(1 + pulse * 0.16);
     const ph2 = Math.floor(t * rate); if (ph2 !== this.lastBeat) { this.lastBeat = ph2; this.beat++; }
-    this.jawG.rotation.x = this.jaw * 0.8 + Math.sin(t * 1.4) * 0.015;
+    this.jawG.rotation.x = (this.jaw + x.jaw) * 0.8 + Math.sin(t * 1.4) * 0.015;
     this.root.updateMatrixWorld(true);
     this.animateHead(t, dt, ease, walk);
     this.root.updateMatrixWorld(true);
     for (const r of this.rags) r.m.rotation.x = Math.sin(t * 1.7 + r.ph) * 0.1 + this.speed * 0.06;
+    maosNoChao(this, dt);
     this.animateArms(t, ease, dt);
     this.animateLegs(dt);
     this.animateHoses(dt);
@@ -2019,6 +2116,7 @@ class Riptor {
       const p = this.body.worldToLocal(this.look.clone()).sub(this.head.position); p.y -= 0.1;
       yaw = THREE.MathUtils.clamp(Math.atan2(p.x, p.z), -1.5, 1.5); pitch = THREE.MathUtils.clamp(-Math.atan2(p.y, Math.hypot(p.x, p.z)), -0.7, 0.85);
     }
+    if (this.x) { yaw += this.x.yaw; pitch += this.x.pitch; }
     if (Math.sin(t * 1.9) > 0.99) roll += 0.3;
     roll += (Math.random() - 0.5) * this.rage * 0.6;
     const prevY = this.head.rotation.y;
@@ -2065,10 +2163,12 @@ class Riptor {
       if (this.reach > 0 && this.look) {
         const p = this.body.worldToLocal(this.look.clone()), dir = p.sub(a.sh).normalize().multiplyScalar(3.0).add(a.sh); dir.x += a.s * 0.5; want.lerp(dir, this.reach);
       }
+      if (!a.override) gestoBracos(this, a, want, t);
       if (a.override) want.copy(this.body.worldToLocal(a.override.clone()));
       const v = a.v || (a.v = V());
       if (a.override) { v.set(0, 0, 0); a.t.lerp(want, Math.min(1, ease * (a.fastHit ? 9 : 3.2))); }
-      else { const h = Math.min(dt, 0.05); v.addScaledVector(want.sub(a.t), 150 * h).divideScalar(1 + 20 * h); a.t.addScaledVector(v, h); } // o braço tem peso: arranca atrasado e passa um pouco do sítio
+      else if (this.gk > 0.6 && a.chao) { v.set(0, 0, 0); a.t.lerp(want, Math.min(1, dt * 22)); }
+      else { const h = Math.min(dt, 0.05), rijo = this.ges ? 2.6 : 1; v.addScaledVector(want.sub(a.t), 150 * rijo * h).divideScalar(1 + 20 * rijo * h); a.t.addScaledVector(v, h); } // o braço tem peso: arranca atrasado e passa um pouco do sítio
       if (a.t.y < 0.6) a.t.y = 0.6;
       if (!a.override && this.clamp === clampCorridor && !G.cine) { const w = this.body.localToWorld(a.t.clone()); if (solidos(w, 0.75, w.y)) a.t.copy(this.body.worldToLocal(w)); } // a mão desvia-se da parede
       const pole = cotovelo(this, a, A1, A2, V(a.s * 0.9, -0.2, -0.7));
@@ -2116,7 +2216,7 @@ class Riptor {
         }
         if (l.k < 1) {
           l.k = Math.min(1, l.k + dt / dur); const e = l.k * l.k * (3 - 2 * l.k);
-          l.foot.lerpVectors(l.from, l.to, e); l.foot.y += Math.sin(Math.PI * l.k) * (0.34 + Math.min(this.speed, 6) * 0.05);
+          l.foot.lerpVectors(l.from, l.to, e); l.foot.y += Math.sin(Math.PI * l.k) * (0.34 + Math.min(this.speed, 6) * 0.05) * (1 + (this.gk || 0) * 0.6);
           if (l.k >= 1) { l.foot.y = 0; if (this.onStep) this.onStep(l.foot); }
         }
       }
@@ -3845,7 +3945,7 @@ function startRage() {
   if (!best) best = center(...farCell([pi, pj], 3, 6));
   if (G.hidden) leaveLocker();
   beast.clamp = clampCorridor; beast.place(best.x, best.z, Math.atan2(P.pos.x - best.x, P.pos.z - best.z));
-  AI.state = 'furia'; AI.t = 14; AI.path = []; G.slam = 1; G.limb = 0; G.blow = null; beast.rageGoal = 1; G.dip = 0.5; K.scripted = false; K.dropped = false;
+  AI.state = 'furia'; AI.t = 14; AI.path = []; gesto(beast, 'berro', 1.6); G.slam = 1; G.limb = 0; G.blow = null; beast.rageGoal = 1; G.dip = 0.5; K.scripted = false; K.dropped = false;
   Snd.scream(beast.headWorld(headPos), 4.2, 1.2);
   if (HOS()) { Snd.alarm(14); HOSP.dark = 0; cutLights(P.pos, 99, 1.4); say(CH === 2 ? 'AS 4 BATERIAS. A sirene dispara e o sorriso dele racha. Ele está longe, mas vai avançar. Corre para o elevador (a luz vermelha, no canto mais distante).' : 'OS 4 CARTÕES. A sirene dispara. Ele está longe, mas vai avançar. Corre para o elevador (a luz vermelha, no canto mais distante).', 5); if (CH === 2) { Snd.bonRoar(beast.headWorld(headPos), 1.2); beast.glitchGoal = 0.9; } else Snd.riptorRoar(beast.headWorld(headPos), 1.2); }
   else say('OS 4 FUSÍVEIS. Ele perdeu a cabeça, mas está longe. Corre para o elevador.', 5);
@@ -9178,7 +9278,7 @@ function lurk() {
   if (opts.length) goTo(opts[Math.floor(Math.random() * opts.length)]);
 }
 function listen() {
-  AI.state = 'escuta'; AI.t = 6; AI.path = [];
+  AI.state = 'escuta'; AI.t = 6; AI.path = []; gesto(beast, 'faro', 2.4);
   const m = muffled(); beast.headWorld(headPos);
   if (CH === 2) { Snd.bonServo(headPos, 0.6, m); Snd.tick(headPos, 0.5, m, 0.5); caption(`[o zumbido dos servos cala-se… ${where(beast.pos)}]`); bonLine(AI.state === 'escuta' ? 'search' : 'search'); }
   else if (CH === 1) { Snd.scrape(headPos, 0.7, m); Snd.scrape(headPos, 0.6, m); Snd.clank(headPos, 0.8, 90, m, 1.2); caption(`[o zumbido cala-se… garras a raspar ${where(beast.pos)}]`); }
@@ -9188,7 +9288,7 @@ function listen() {
 }
 function reveal() {
   AI.state = 'revela'; AI.t = G.roared ? 0.8 : 1.9; G.roared = true; AI.path = [];
-  beast.rearGoal = 1; beast.jawGoal = 1;
+  beast.rearGoal = 1; beast.jawGoal = 1; gesto(beast, 'berro', AI.t + 0.35);
   if (CH === 2) { Snd.bonRoar(beast.headWorld(headPos), 1); bonLine('chase'); } else if (CH === 1) Snd.riptorRoar(beast.headWorld(headPos), 1); else Snd.roar(beast.headWorld(headPos), 1); caption(`[${CH === 2 ? 'a voz dele racha-se' : 'rugido ' + (CH === 1 ? 'selvagem' : 'metálico')} ${where(beast.pos)}]`);
   G.calm -= 16; G.shake = 0.25;
 }
@@ -9246,6 +9346,12 @@ function think(dt, moving, running) {
       break;
     case 'espreita':
       if (HOS() && riptorStare(dt, dist, clear)) break;
+      if (beast.ges) { beast.speed *= Math.max(0, 1 - dt * 8); break; } // pára para farejar ou descarregar a raiva
+      if ((AI.gt = (AI.gt ?? 7) - dt) <= 0) {
+        AI.gt = 9 + Math.random() * 9;
+        if (dist > 14 && Math.random() < 0.3) { gesto(beast, 'berro', 1.9); if (CH === 2) Snd.bonRoar(beast.headWorld(headPos), 0.5); else if (CH === 1) Snd.riptorRoar(beast.headWorld(headPos), 0.5); else Snd.roar(beast.headWorld(headPos), 0.5); caption(`[um berro ${where(beast.pos)}]`); }
+        else gesto(beast, Math.random() < 0.7 ? 'faro' : 'furia', 2.2);
+      }
       if (!mv(dt, 2.5 + G.got * 0.25 + G.anger * 0.4 + (G.raged ? 1 : 0)) && !AI.path.length) lurk();
       if (AI.t <= 0) listen();
       break;
@@ -9263,6 +9369,7 @@ function think(dt, moving, running) {
       if (AI.t <= 0 && AI.state === 'escuta') { AI.state = 'espreita'; AI.t = 10 + Math.random() * 10 - G.got; G.strike = 0; lurk(); }
       break;
     case 'investiga':
+      if (beast.ges && beast.ges.tipo === 'furia') { beast.speed *= Math.max(0, 1 - dt * 8); break; }
       if (!mv(dt, 3.6 + G.got * 0.2 + G.anger * 0.4 + (G.raged ? 0.8 : 0)) && !AI.path.length) listen();
       else if (AI.t <= 0) listen();
       break;
@@ -9277,7 +9384,7 @@ function think(dt, moving, running) {
       if (!G.hidden && clear && dist < 11) AI.path = [];
       else { AI.re = (AI.re || 0) - dt; if (AI.re <= 0) { AI.re = 0.35; const to = cellOf(AI.lost < 1.5 ? P.pos : AI.last); const at = cellOf(beast.pos); const p = pathTo(at, to); const c = center(...at); if (p.length && Math.hypot(c.x - beast.pos.x, c.z - beast.pos.z) > 2.5 && !los(beast.pos, center(...p[0]))) p.unshift(at); AI.path = p; } }
       mv(dt, Math.min(7.6, 5.8 + G.got * 0.2 + G.anger * 0.3 + (G.raged ? 0.6 : 0)));
-      if (AI.lost > 4) { AI.state = 'investiga'; AI.t = 9; goTo(cellOf(AI.last)); beast.rearGoal = 0; beast.jawGoal = 0.12; AI.seen = 0; say('Perdeu-te de vista. Silêncio.', 3); }
+      if (AI.lost > 4) { AI.state = 'investiga'; AI.t = 9; goTo(cellOf(AI.last)); beast.rearGoal = 0; beast.jawGoal = 0.12; AI.seen = 0; if (Math.random() < 0.4) gesto(beast, 'furia', 1.15); say('Perdeu-te de vista. Silêncio.', 3); }
       break;
   }
   // respiração e estalos fora de compasso
